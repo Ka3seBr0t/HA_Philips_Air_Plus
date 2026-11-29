@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Temperature sensor for Philips heaters (CX3120, CX5120, CX7550). These
+  report the measured room temperature in shadow code `D03224` in tenths of
+  a degree Celsius (e.g. `89` = 8.9 °C). The sensor is only created for
+  heater models (or when `D03224` is present), so fans like the CX3550 are
+  unaffected. Verified on a physical CX3120/01 (firmware 0.3.9).
+
 ## [0.3.2] - 2026-07-06
 
 ### Fixed
