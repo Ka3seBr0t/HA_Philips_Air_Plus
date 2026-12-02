@@ -89,6 +89,41 @@ captures.
 All control writes are verified against a physical CX3550/01: power, speed
 1/2/3, sleep/natural presets, oscillate, beep, timer on/off and duration.
 
+## Air purifiers (AC series)
+
+AC-series purifiers bound to the Air+ app (verified: **AC2889/10**) sit on the
+same cloud backend and are detected automatically (model id starting with
+`AC`). Their shadow uses the classic Philips purifier keys (`pwr`, `mode`,
+`om`, `pm25`, `iaql`, `fltsts*`, ...) instead of D-codes, so they get their own
+entity set:
+
+| Entity | Platform | Controls / shows |
+|---|---|---|
+| Purifier | `fan` | on/off, 5 speed steps (sleep / 1 / 2 / 3 / turbo), preset **auto** |
+| Auto program | `select` | program used by *auto*: general / allergen / bacteria & virus |
+| PM2.5 | `sensor` | µg/m³ |
+| Allergen index | `sensor` | indoor allergen index 1–12 |
+| Pre-filter / HEPA / active carbon | `sensor` | hours left according to the device |
+| Child lock, button lights | `switch` | (config) |
+| Light brightness, display, timer | `select` | (config) |
+| Timer remaining, error code | `sensor` | (diagnostic) |
+| *Filter changed* buttons | `button` | personal filter log, see below |
+| *… in use* / *… average* | `sensor` | days since the last logged change / average interval |
+
+**Why only one preset:** Home Assistant's HomeKit bridge maps an `auto`
+preset onto the Air Purifier *Auto / Manual* state, but turns every other
+preset into an extra switch tile in Apple Home. Keeping the fan to `auto` +
+speed and putting the auto program in a select keeps Apple Home clean.
+
+**Filter log:** the device's own filter counters are often reset without an
+actual filter change (the unit nags until you do). Press the matching
+*filter changed* button when you really swap/clean a filter; the integration
+stores the date locally (`.storage`) and shows how long the current filter has
+been in use and your average replacement interval.
+
+An example dashboard (gauges in the device's colour bands, history,
+filter overview) is in [`examples/purifier_dashboard.yaml`](examples/purifier_dashboard.yaml).
+
 ## Troubleshooting
 
 - **"Could not find the signing value in that file"** — make sure you

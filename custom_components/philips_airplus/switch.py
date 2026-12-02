@@ -29,6 +29,7 @@ from .const import (
     TIMER_ON,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .purifier import is_purifier, purifier_switches
 
 
 async def async_setup_entry(
@@ -36,6 +37,9 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
+        if is_purifier(coordinator):
+            async_add_entities(purifier_switches(coordinator))
+            continue
         async_add_entities([PhilipsAirplusBeepSwitch(coordinator), PhilipsAirplusTimerSwitch(coordinator)])
 
 

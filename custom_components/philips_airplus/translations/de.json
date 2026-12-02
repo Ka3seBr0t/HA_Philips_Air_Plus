@@ -48,20 +48,86 @@
             }
           }
         }
+      },
+      "purifier": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatisch"
+            }
+          }
+        }
       }
     },
     "switch": {
       "beep": { "name": "Piepton" },
-      "timer": { "name": "Timer" }
+      "timer": { "name": "Timer" },
+      "child_lock": { "name": "Kindersicherung" },
+      "button_lights": { "name": "Tastenbeleuchtung" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer-Restzeit" },
       "rssi": { "name": "Signalstärke" },
       "runtime": { "name": "Laufzeit" },
-      "free_memory": { "name": "Freier Speicher" }
+      "free_memory": { "name": "Freier Speicher" },
+      "pm25": { "name": "PM2.5" },
+      "allergen_index": { "name": "Allergen-Index" },
+      "prefilter_clean": { "name": "Vorfilter reinigen in" },
+      "hepa_filter_left": { "name": "HEPA-Filter Restzeit" },
+      "carbon_filter_left": { "name": "Aktivkohlefilter Restzeit" },
+      "error_code": { "name": "Fehlercode" },
+      "hepa_in_use": { "name": "HEPA-Filter in Benutzung" },
+      "hepa_average": { "name": "HEPA-Filter Durchschnitt" },
+      "carbon_in_use": { "name": "Aktivkohlefilter in Benutzung" },
+      "carbon_average": { "name": "Aktivkohlefilter Durchschnitt" },
+      "prefilter_in_use": { "name": "Vorfilter zuletzt gereinigt" },
+      "prefilter_average": { "name": "Vorfilter Reinigungsabstand" }
     },
     "number": {
       "timer_hours": { "name": "Timer-Dauer" }
+    },
+    "select": {
+      "auto_program": {
+        "name": "Automatik-Programm",
+        "state": {
+          "general": "Allgemein",
+          "allergen": "Allergen",
+          "bacteria": "Bakterien und Viren"
+        }
+      },
+      "light_brightness": {
+        "name": "Lichthelligkeit",
+        "state": {
+          "off": "Aus",
+          "25": "25 %",
+          "50": "50 %",
+          "75": "75 %",
+          "100": "100 %"
+        }
+      },
+      "display": {
+        "name": "Anzeige",
+        "state": {
+          "allergen_index": "Allergen-Index",
+          "pm25": "PM2.5"
+        }
+      },
+      "timer": {
+        "name": "Timer",
+        "state": {
+          "off": "Aus",
+          "1": "1 h",
+          "2": "2 h",
+          "4": "4 h",
+          "8": "8 h",
+          "12": "12 h"
+        }
+      }
+    },
+    "button": {
+      "hepa_changed": { "name": "HEPA-Filter gewechselt" },
+      "carbon_changed": { "name": "Aktivkohlefilter gewechselt" },
+      "prefilter_changed": { "name": "Vorfilter gereinigt" }
     }
   }
 }
