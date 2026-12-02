@@ -1,0 +1,154 @@
+# Example dashboard for an AC-series purifier (sections view).
+# Entity ids assume a device named "Air purifier" with HA in English.
+# Replace "air_purifier" with your own device's entity prefix.
+# Colour bands follow the purifier's ring: blue good, indigo fair,
+# purple poor, red very poor.
+title: Air purifier
+views:
+  - title: Air purifier
+    path: air-purifier
+    icon: mdi:air-purifier
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Air quality
+            icon: mdi:weather-windy
+          - type: gauge
+            entity: sensor.air_purifier_pm2_5
+            name: PM2.5 (µg/m³)
+            min: 0
+            max: 150
+            needle: true
+            grid_options: { columns: 6 }
+            segments:
+              - { from: 0, color: "#2196F3", label: Good }
+              - { from: 13, color: "#5C6BC0", label: Fair }
+              - { from: 36, color: "#8E24AA", label: Poor }
+              - { from: 56, color: "#E53935", label: Very poor }
+          - type: gauge
+            entity: sensor.air_purifier_allergen_index
+            name: Allergen index
+            min: 1
+            max: 12
+            needle: true
+            grid_options: { columns: 6 }
+            segments:
+              - { from: 1, color: "#2196F3", label: Good }
+              - { from: 4, color: "#5C6BC0", label: Fair }
+              - { from: 7, color: "#8E24AA", label: Poor }
+              - { from: 10, color: "#E53935", label: Very poor }
+          - type: history-graph
+            title: Last 24 hours
+            hours_to_show: 24
+            entities:
+              - entity: sensor.air_purifier_pm2_5
+                name: PM2.5
+          - type: statistics-graph
+            title: Last 7 days (mean / max)
+            chart_type: line
+            period: hour
+            days_to_show: 7
+            stat_types: [mean, max]
+            entities:
+              - entity: sensor.air_purifier_pm2_5
+                name: PM2.5
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Control
+            icon: mdi:tune-variant
+          - type: tile
+            entity: fan.air_purifier
+            features_position: bottom
+            features:
+              - type: fan-speed
+                style: icons
+          - type: tile
+            entity: select.air_purifier_auto_program
+            features_position: bottom
+            features:
+              - type: select-options
+          - type: tile
+            entity: select.air_purifier_light_brightness
+            features_position: bottom
+            features:
+              - type: select-options
+          - type: tile
+            entity: switch.air_purifier_child_lock
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: switch.air_purifier_button_lights
+            grid_options: { columns: 6 }
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Filters
+            icon: mdi:air-filter
+          - type: gauge
+            entity: sensor.air_purifier_hepa_filter_remaining
+            name: HEPA (h left)
+            min: 0
+            max: 4800
+            grid_options: { columns: 4 }
+            severity: { green: 960, yellow: 240, red: 0 }
+          - type: gauge
+            entity: sensor.air_purifier_active_carbon_filter_remaining
+            name: Carbon (h left)
+            min: 0
+            max: 2400
+            grid_options: { columns: 4 }
+            severity: { green: 480, yellow: 120, red: 0 }
+          - type: gauge
+            entity: sensor.air_purifier_pre_filter_clean_in
+            name: Pre-filter (h)
+            min: 0
+            max: 720
+            grid_options: { columns: 4 }
+            severity: { green: 144, yellow: 48, red: 0 }
+          - type: tile
+            entity: sensor.air_purifier_hepa_filter_in_use
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.air_purifier_hepa_filter_average_lifetime
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.air_purifier_active_carbon_filter_in_use
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.air_purifier_active_carbon_filter_average_lifetime
+            grid_options: { columns: 6 }
+          - type: button
+            entity: button.air_purifier_hepa_filter_changed
+            name: HEPA changed
+            icon: mdi:air-filter
+            grid_options: { columns: 4 }
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target: { entity_id: button.air_purifier_hepa_filter_changed }
+              confirmation: { text: "Really changed the HEPA filter?" }
+          - type: button
+            entity: button.air_purifier_active_carbon_filter_changed
+            name: Carbon changed
+            icon: mdi:air-filter
+            grid_options: { columns: 4 }
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target: { entity_id: button.air_purifier_active_carbon_filter_changed }
+              confirmation: { text: "Really changed the carbon filter?" }
+          - type: button
+            entity: button.air_purifier_pre_filter_cleaned
+            name: Pre-filter cleaned
+            icon: mdi:broom
+            grid_options: { columns: 4 }
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target: { entity_id: button.air_purifier_pre_filter_cleaned }
+              confirmation: { text: "Really cleaned the pre-filter?" }

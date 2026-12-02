@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Air purifier support for AC-series models on the Air+ cloud (verified on
+  AC2889/10): fan with 5 speed steps and an `auto` preset, auto-program
+  select (general / allergen / bacteria & virus), PM2.5 and allergen-index
+  sensors, filter-hours sensors, child lock / button-light switches, light
+  brightness / display / timer selects, timer-remaining and error-code
+  diagnostics. Detected automatically by model id; CX fans are unchanged.
+- Personal filter log for purifiers: "filter changed" buttons plus
+  days-in-use and average-lifetime sensors per filter, stored locally.
+- Example purifier dashboard (`examples/purifier_dashboard.yaml`).
+
 ## [0.3.2] - 2026-07-06
 
 ### Fixed
