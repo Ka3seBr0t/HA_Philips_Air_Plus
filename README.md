@@ -58,11 +58,9 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
    to get it:
    - **From your own Android phone** (most trustworthy):
      `adb shell pm path com.philips.ph.homecare`, then `adb pull <path>`.
-   - **As a download** (easier):
-     [APKMirror, version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/).
-     If that link no longer works, pick a version on the
-     [overview page](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     The integration only searches the file for the signing value and never runs it.
+   - **As a download** (easier): pick the latest version on
+     [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
+     Tested with 3.21.0. The integration only searches the file for the signing value and never runs it.
    - **iPhone users:** the APK is only a file you upload once. No Android
      device is needed: download it in a browser on any computer, and keep
      using the iOS app with the same Philips account.

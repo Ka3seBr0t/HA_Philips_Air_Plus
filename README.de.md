@@ -60,11 +60,9 @@ suchen oder auf den Button oben klicken, dann herunterladen. Oder kopier
    Wege, an sie heranzukommen:
    - **Vom eigenen Android-Handy** (am vertrauenswürdigsten):
      `adb shell pm path com.philips.ph.homecare`, dann `adb pull <path>`.
-   - **Als Download** (einfacher):
-     [APKMirror, Version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/).
-     Falls der Link nicht mehr geht, nimm eine Version von der
-     [Übersichtsseite](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     Die Integration durchsucht die Datei nur nach dem Signierwert und führt sie
+   - **Als Download** (einfacher): die neueste Version von
+     [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
+     Getestet mit 3.21.0. Die Integration durchsucht die Datei nur nach dem Signierwert und führt sie
      nie aus.
    - **iPhone-Nutzer:** Die APK ist nur eine Datei, die einmal hochgeladen
      wird. Ein Android-Gerät ist nicht nötig: am Computer im Browser

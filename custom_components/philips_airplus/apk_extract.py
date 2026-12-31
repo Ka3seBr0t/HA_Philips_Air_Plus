@@ -2,7 +2,7 @@
 
 Uses only the standard library, no decompiler. The mSecret has the format ``a_``
 plus 32 hex characters, so a regex over the dex files finds it: exactly one hit in
-the real APK this was tested with. Without the ``a_`` prefix there would be dozens
+the real app (last checked with version 3.21.0). Without the ``a_`` prefix there would be dozens
 of candidates.
 
 Accepts a plain ``.apk`` and ``.apkm``/``.xapk`` bundles, which are zip files with
