@@ -107,6 +107,19 @@ async def test_cx3550_entities_and_commands_unchanged(hass, setup):
     ]
 
 
+async def test_dcode_log_lines_contain_no_ids(hass, setup, caplog):
+    """The README asks users to post the "D-code" log lines publicly."""
+    caplog.set_level("DEBUG", logger="custom_components.philips_airplus")
+    ids = {"DeviceId": "secret-id", "ProductId": "secret-product", "D01S0D": "secret-serial",
+           "D01S03": "secret-name", "name": "secret-classic", "registration_id": "secret-reg"}
+    _, coordinator = await setup("CX3550/01", {**ids, "D0310D": 1})
+    coordinator.threadsafe_set_data({**coordinator.data, "D0310D": 2, "D01S03": "secret-new"})
+    lines = [r.getMessage() for r in caplog.records if "D-code" in r.getMessage()]
+    assert len(lines) == 2
+    assert "D0310D: 1 -> 2" in lines[1]
+    assert not any("secret" in line or "dev1" in line for line in lines)
+
+
 async def test_reconcile_poll_runs(hass, setup, caplog):
     """Issue #4: the coordinator's update method was never called."""
     _, coordinator = await setup("CX3550/01", {})

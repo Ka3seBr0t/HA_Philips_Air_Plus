@@ -1,0 +1,46 @@
+name: Something is broken
+description: Errors, connection or setup problems. / Fehler, Verbindungs- oder Einrichtungsprobleme (gern auf Deutsch).
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Deutsch ist auch okay. / German is fine too.
+
+        Please update to the latest version and restart Home Assistant first. Many problems are already solved in the
+        [troubleshooting section](https://github.com/Ka3seBr0t/HA_Philips_Air_Plus#troubleshooting).
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: CX3550/01
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.12.3
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+      description: Please say when it started and whether it happens every time.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines containing "philips_airplus"
+      description: Settings → System → Logs. Replace long device ids and email addresses with "xxx", issues are public.
+      render: text

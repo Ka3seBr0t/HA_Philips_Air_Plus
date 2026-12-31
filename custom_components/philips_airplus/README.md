@@ -1,22 +1,22 @@
 # Philips Air+ for Home Assistant
 
-A custom integration for **Philips Air+ cloud-only fans** such as the
-CX3550/01 ("Series 3000" stand fan). These fans have no local API — they are
-controlled via an **AWS IoT device shadow over MQTT-over-WSS**, behind the
-Philips *air-matters / gaoda* signed auth chain.
+A custom integration for devices in the **Philips Air+ app**, built for the
+CX3550/01 ("Series 3000" stand fan). Devices are controlled via an **AWS IoT
+device shadow over MQTT-over-WSS**, behind the Philips *air-matters / gaoda*
+signed auth chain.
 
 > This is **not** the upstream Versuni/HomeID integration. That one (see GitHub
 > issue #21 on ShorMeneses/philips-airplus-homeassistant) returns "No devices
-> found" for the CX3550 because it targets the AC air-purifier line. This
-> integration speaks the fan's actual cloud protocol.
+> found" for the CX3550 because it targets a different Philips backend.
 
-## What it gives you (per fan)
+## What it gives you (CX3550)
 
 | Entity | Platform | Controls / shows |
 |---|---|---|
 | Fan | `fan` | on/off, speed 1/2/3 (percentage), presets **sleep** / **natural**, oscillate |
 | Key beep | `switch` | key-tone on/off (config) |
 | Timer | `switch` | auto-off timer activate (config) |
+| Timer duration | `number` | auto-off timer length, 0–12 h in 1 h steps (config) |
 | Timer remaining | `sensor` | countdown minutes (read-only) |
 | Signal strength | `sensor` | WiFi RSSI dBm (diagnostic, off by default) |
 | Uptime | `sensor` | device runtime seconds (diagnostic, off by default) |
@@ -61,7 +61,7 @@ Home Assistant.
    `user_id` from the login response (see
    [`oneid_login.py`](oneid_login.py)), signs in (signed `getToken` → 7-day
    JWT), discovers your bound devices (`deviceList`), and creates the entry.
-   Both fans should appear with the entities above.
+   All devices of the account appear.
 
 No password, no manual IDs, no traffic interception needed. If your account
 ever needs re-authenticating, the integration reuses the stored signing value
@@ -70,7 +70,8 @@ and only asks for a fresh email code.
 ## How it works
 
 - `iot_class: cloud_push` — one persistent MQTT-over-WSS connection **per device**.
-  The device pushes shadow deltas; entities update from the push (no polling).
+  The device pushes shadow deltas. Changes made on the device itself are not
+  always pushed, so the state is also requested every 30 s.
 - Each (re)connect re-fetches `mqttInfo` because the SigV4 WSS URL is
   **single-use** (1h validity) and the `client_id` rotates.
 - Commands publish a `desired` patch to `$aws/things/<id>/shadow/update`; the

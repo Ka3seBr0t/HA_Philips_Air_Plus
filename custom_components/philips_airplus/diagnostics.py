@@ -24,7 +24,7 @@ TO_REDACT = {
     "user_id", "msecret", "email", "jwt", "refresh_token", "registration_id",
 }
 # Keys inside the shadow `reported` payload to mask.
-TO_REDACT_REPORTED = {"DeviceId", "ProductId", "D01S0D", "D01S03", "registration_id"}
+TO_REDACT_REPORTED = {"DeviceId", "ProductId", "D01S0D", "D01S03", "name", "registration_id"}
 # Keys inside the deviceList `device_info` dict to mask. `activate_ip` is the
 # user's public IP at pairing time; `device_id` is the AWS thing name.
 TO_REDACT_DEVICE_INFO = {
