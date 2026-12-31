@@ -56,7 +56,7 @@ def extract_msecret(apk_path: str) -> str:
             "of a split/config-only download."
         )
     if len(hits) > 1:
-        raise ApkExtractError(f"Ambiguous mSecret candidates found: {sorted(hits)}")
+        raise ApkExtractError(f"Ambiguous: {len(hits)} mSecret candidates found")
     return hits.pop()
 
 

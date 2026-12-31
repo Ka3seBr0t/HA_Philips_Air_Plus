@@ -11,6 +11,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Humidifiers: an HU5710 ignored mode changes. The mode is now sent on its own,
   as the Philips app does. If the device is off, it is switched on first. Not yet
   confirmed on a device. (#8)
+- CX7550 and the AC3210 family: speeds and presets are sent the same way. Not yet
+  tested on a device. The commands for the CX3550 and AC3360 stay as they were
+  verified.
+- Display brightness on the AC3210 family and the humidifiers: D03104 is written
+  too, as the Philips app does. Not yet tested on a device.
+- CX3550: 1 to 16 % switched the fan off. It now runs at the lowest speed.
+- If Philips refuses the sign-in while Home Assistant is running, it now asks for a
+  new sign-in. A token that became invalid early is replaced automatically.
+- After a restart, a device showed as off until it had sent its state. It now shows
+  as unknown, so automations do not react to it.
+- A command that could not be sent now shows an error.
+- Setup: a network problem while sending or checking the code no longer ends the
+  dialog with an unknown error.
+- An APK with several possible signing values no longer writes them to the debug log.
+- Classic purifiers: child lock, light brightness and timer are sent in the right
+  type if the device has not reported them yet.
 
 ### Changed
 - README: installation through the Home Assistant Marketplace (formerly HACS),

@@ -25,8 +25,8 @@
     },
     "error": {
       "extract_failed": "Der Signierwert wurde in der Datei nicht gefunden. Stelle sicher, dass es die Philips-Air+- / Philips-HomeCare-APK ist, oder probiere die Basis-APK vom eigenen Gerät statt eines Split-/Config-only-Downloads.",
-      "otp_request_failed": "Der Bestätigungscode konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und versuche es erneut.",
-      "otp_verify_failed": "Code-Prüfung fehlgeschlagen. Prüfe den Code und versuche es erneut (Codes laufen schnell ab).",
+      "otp_request_failed": "Der Bestätigungscode konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und die Internetverbindung und versuche es erneut.",
+      "otp_verify_failed": "Code-Prüfung fehlgeschlagen. Prüfe den Code und die Internetverbindung und versuche es erneut (Codes laufen schnell ab).",
       "auth_failed": "Anmeldung bei der Philips-Cloud fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut, oder nimm eine APK aus einer anderen Quelle.",
       "no_devices": "Keine Philips-Air+-Geräte für dieses Konto gefunden.",
       "unknown": "Unbekannter Fehler."

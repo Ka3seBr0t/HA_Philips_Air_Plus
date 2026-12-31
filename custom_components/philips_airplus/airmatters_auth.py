@@ -43,6 +43,10 @@ class AuthRejectedError(Exception):
     """Philips answered and refused the sign-in, so retrying does not help."""
 
 
+class TokenRejectedError(RuntimeError):
+    """Philips answered but refused a request made with the JWT."""
+
+
 def _hmac_hex(data: str, key: str) -> str:
     """gaoda HMACSHA256Utils.sha256_HMAC: HmacSHA256(key, data) -> lowercase hex."""
     return hmac.new(key.encode("utf-8"), data.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -98,7 +102,7 @@ def get_jwt(username: str, msecret: str) -> str:
     """Step 1: signed getToken -> 7-day enduser JWT.
 
     Raises AuthRejectedError if Philips refuses the sign-in and RuntimeError if the
-    cloud cannot be reached. Retries on 429, 5xx and non-JSON replies.
+    cloud cannot be reached. Retries on 404, 408, 429, 5xx and non-JSON replies.
     """
     for _ in range(8):
         ts = str(int(time.time()))
@@ -120,7 +124,7 @@ def get_jwt(username: str, msecret: str) -> str:
             continue
         if data.get("meta", {}).get("code") == 0:
             return data["data"]["token"]
-        if status == 429 or status >= 500:
+        if status in (404, 408, 429) or status >= 500:
             time.sleep(2.0)
             continue
         raise AuthRejectedError(f"getToken rejected: {status} {txt[:200]}")
@@ -178,7 +182,7 @@ def get_mqtt_info(jwt: str, device_ids) -> dict:
         if meta.get("code") == 16002:
             time.sleep(2.0)
             continue
-        raise RuntimeError(f"mqttInfo failed: {status} {txt[:200]}")
+        raise TokenRejectedError(f"mqttInfo failed: {status} {txt[:200]}")
     raise RuntimeError("mqttInfo exhausted retries (persistent 503/16002?)")
 
 

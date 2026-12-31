@@ -7,10 +7,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import D_DISPLAY, DOMAIN
+from .const import D_DISPLAY, D_LIGHT, DOMAIN
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import AirplusEntity
-from .models import get_profile, is_classic_purifier
+from .models import ModelProfile, get_profile, is_classic_purifier
 from .purifier import purifier_selects
 
 
@@ -21,8 +21,8 @@ async def async_setup_entry(
     for coordinator in store["coordinators"].values():
         if is_classic_purifier(coordinator.device_info):
             async_add_entities(purifier_selects(coordinator))
-        elif options := get_profile(coordinator.device_info).display_options:
-            async_add_entities([PhilipsAirplusDisplayBrightness(coordinator, options)])
+        elif (profile := get_profile(coordinator.device_info)).display_options:
+            async_add_entities([PhilipsAirplusDisplayBrightness(coordinator, profile)])
 
 
 class PhilipsAirplusDisplayBrightness(AirplusEntity, SelectEntity):
@@ -31,10 +31,11 @@ class PhilipsAirplusDisplayBrightness(AirplusEntity, SelectEntity):
     _attr_translation_key = "display_brightness"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator: PhilipsAirplusCoordinator, options: dict[str, int]) -> None:
+    def __init__(self, coordinator: PhilipsAirplusCoordinator, profile: ModelProfile) -> None:
         super().__init__(coordinator)
-        self._codes = options
-        self._attr_options = list(options)
+        self._codes = profile.display_options
+        self._light = profile.display_light
+        self._attr_options = list(self._codes)
         self._attr_unique_id = f"{coordinator.device_id}_display_brightness"
 
     @property
@@ -43,4 +44,6 @@ class PhilipsAirplusDisplayBrightness(AirplusEntity, SelectEntity):
         return next((name for name, value in self._codes.items() if value == code), None)
 
     async def async_select_option(self, option: str) -> None:
-        await self.coordinator.async_set_desired({D_DISPLAY: self._codes[option]})
+        code = self._codes[option]
+        desired = {D_LIGHT: code, D_DISPLAY: code} if self._light else {D_DISPLAY: code}
+        await self.coordinator.async_set_desired(desired)

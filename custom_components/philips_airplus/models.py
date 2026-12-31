@@ -41,10 +41,16 @@ class ModelProfile:
     # None = CX3550 style: level 1..3 written to both D0310D and D0310C.
     mode_percentages: dict[int, int] | None = None
     speed_count: int = 3
+    # Send the power code together with speed and preset. The app never does that, but
+    # it is verified on the CX3550 and AC3360. Others are switched on separately.
+    power_with_mode: bool = False
     oscillation: int = 0  # D0320F value that turns it on (degrees), 0 = not supported
     timer: bool = True
     lock_key: str | None = None  # translation key of the D03103 lock switch
     display_options: dict[str, int] = field(default_factory=dict)  # D03105
+    # Write D03104 along with D03105, as the app does. Not for the CX7550, where
+    # D03104 is a separate switch, and the AC3360 is verified without it.
+    display_light: bool = False
     humidifier: bool = False
     # Target humidity (minimum, step). The maximum is always 70 %.
     humidity: tuple[int, int] = (30, 5)
@@ -72,6 +78,7 @@ CX3550 = ModelProfile(
     translation_key="cx3550",
     presets={"sleep": 17, "natural": 130},
     oscillation=90,
+    power_with_mode=True,
 )
 
 _CX7550_SPEEDS = (*range(1, 11), 81, 82)  # D0310C values of speeds 1 to 12
@@ -102,6 +109,7 @@ AC3360 = ModelProfile(
     speed_count=100,
     timer=False,
     lock_key="pet_lock",
+    power_with_mode=True,
     display_options=DISPLAY_OPTIONS,
 )
 
@@ -112,6 +120,7 @@ AC3210 = ModelProfile(
     speed_count=5,
     lock_key="child_lock",
     display_options={**DISPLAY_OPTIONS, "auto": 101},
+    display_light=True,
 )
 
 _HU_MODES = {"auto": 0, "sleep": 17, "medium": 19, "high": 65}
@@ -121,6 +130,7 @@ HU5710 = ModelProfile(
     presets=_HU_MODES,
     lock_key="child_lock",
     display_options=DISPLAY_OPTIONS,
+    display_light=True,
     humidifier=True,
 )
 

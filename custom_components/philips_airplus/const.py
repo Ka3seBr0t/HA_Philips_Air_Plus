@@ -36,6 +36,7 @@ D_BEEP = "D03130"         # key-beep    0=off / 100=on
 D_TIMER_ACT = "D03110"    # timer: 0=off, else hours+1 (2=1h .. 13=12h)
 D_TIMER_MIN = "D03211"    # timer remaining minutes (READ-ONLY countdown)
 D_LOCK = "D03103"         # child / pet lock: 0=off / 1=on
+D_LIGHT = "D03104"        # AC/HU: the app always writes the D03105 value here too
 D_DISPLAY = "D03105"      # display brightness (AC/HU): 0=off, 115=low, 123=bright, 101=auto
 D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
 

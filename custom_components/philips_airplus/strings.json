@@ -25,8 +25,8 @@
     },
     "error": {
       "extract_failed": "Could not find the signing value in that file. Make sure it's the Philips Air+ / Philips HomeCare APK, or try the base APK from your own device instead of a split/config-only download.",
-      "otp_request_failed": "Could not send the verification code. Check the email address and try again.",
-      "otp_verify_failed": "Code verification failed. Check the code and try again (codes expire quickly).",
+      "otp_request_failed": "Could not send the verification code. Check the email address and the internet connection, and try again.",
+      "otp_verify_failed": "Code verification failed. Check the code and the internet connection, and try again (codes expire quickly).",
       "auth_failed": "Could not sign in to the Philips cloud. Check the internet connection and try again, or use an APK from a different source.",
       "no_devices": "No Philips Air+ devices found for this account.",
       "unknown": "Unknown error occurred."
