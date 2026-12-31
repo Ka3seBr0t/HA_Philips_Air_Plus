@@ -65,6 +65,9 @@ class ModelProfile:
 
 BASIC = ModelProfile(translation_key="basic", presets={}, speed_count=0)
 
+# Heaters use BASIC: heating and target temperature are not supported yet.
+CX3120 = replace(BASIC, lock_key="child_lock")
+
 CX3550 = ModelProfile(
     translation_key="cx3550",
     presets={"sleep": 17, "natural": 130},
@@ -129,8 +132,8 @@ HU4209 = replace(HU5710, lock_key=None, humidity=(30, 10))
 _PROFILES = {
     "CX3550": CX3550,
     "CX7550": CX7550,
-    # Heaters: heating and target temperature are not supported yet.
-    **dict.fromkeys(("CX3120", "CX5120"), BASIC),
+    "CX3120": CX3120,
+    "CX5120": BASIC,
     "AC3360": AC3360,
     **dict.fromkeys(
         (
@@ -147,6 +150,7 @@ _PROFILES = {
 _PROFILES_BY_TYPE = {
     "Trident": CX3550,
     "Babel": CX7550,
+    "Prometheus": CX3120,
     "LavenderLite": AC3360,
     "Unicorn": AC3210,
     "Cobra": AC3210,

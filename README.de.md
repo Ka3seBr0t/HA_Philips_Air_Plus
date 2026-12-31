@@ -99,7 +99,7 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 |---|---|---|
 | CX3550 | `fan` | verifiziert |
 | CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation | **noch nicht verifiziert** |
-| Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, dazu Raumtemperatur | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
+| Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
 | AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
 | AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
@@ -200,7 +200,7 @@ trennen, nimm stattdessen die Tasten am Gerät.
   Assistant verbindet sich von selbst wieder.
 - **Home Assistant verlangt eine neue Anmeldung:** Philips hat die Anmeldung beim
   Start der Integration abgelehnt. Gib E-Mail und neuen Code ein. Ist die Cloud nur
-  nicht erreichbar, versucht Home Assistant es von selbst noch einmal (ab 0.4.1).
+  nicht erreichbar, versucht Home Assistant es von selbst noch einmal (ab 0.5.0).
 
 ## Repository-Aufbau
 

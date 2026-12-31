@@ -186,11 +186,14 @@ async def test_heater_temperature(hass, setup):
     assert hass.states.get("sensor.dev_temperature").state == "8.9"
 
 
-@pytest.mark.parametrize("modelid", ["CX3120/01", "CX5120/11", "XY1234/00"])
-async def test_heaters_and_unknown_models_only_get_on_off(hass, setup, modelid):
+@pytest.mark.parametrize(
+    ("modelid", "extra"),
+    [("CX3120/01", {"switch.child_lock"}), ("CX5120/11", set()), ("XY1234/00", set())],
+)
+async def test_heaters_and_unknown_models_only_get_on_off(hass, setup, modelid, extra):
     """The CX3550 values mean something else on a heater and must never be sent."""
     entry, coordinator = await setup(modelid, {"D0310C": 65, "D0310D": 3, "D0320F": 0})
-    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {"fan.fan", "switch.beep"}
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {"fan.fan", "switch.beep"} | extra
     state = hass.states.get("fan.dev")
     assert state.state == "on"
     assert not {"percentage", "preset_modes", "oscillating"} & set(state.attributes)
