@@ -6,6 +6,15 @@ from homeassistant.const import (
     UnitOfTime,
 )
 
+try:
+    from homeassistant.const import UnitOfDensity
+except ImportError:  # older Home Assistant versions
+    from homeassistant.const import (
+        CONCENTRATION_MICROGRAMS_PER_CUBIC_METER as MICROGRAMS_PER_CUBIC_METER,
+    )
+else:
+    MICROGRAMS_PER_CUBIC_METER = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
+
 DOMAIN = "philips_airplus"
 
 # Config entry data keys

@@ -47,6 +47,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   instead of blocking forever.
 - Blocking call inside the event loop on connect (paho's `tls_set()`); the MQTT
   client now uses HA's shared SSL client context. (#5)
+- Deprecation warning for the µg/m³ unit constant, which Home Assistant removes
+  in 2027.8. Older Home Assistant versions keep working.
 - Diagnostics leaked personal data: account email, entry unique_id, public IP at
   pairing time, device and product ids, device name. All are now redacted. (#5)
 

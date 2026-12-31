@@ -89,7 +89,7 @@ Traffic-Mitschnitten rausgesucht werden müsste.
 | Ventilator | `fan` | An/Aus, Stufe 1/2/3 (Prozent), Presets **Schlafen** / **Natürlich**, Oszillation |
 | Piepton | `switch` | Tastenton An/Aus (Konfiguration) |
 | Timer | `switch` | Auto-Aus-Timer An/Aus (Konfiguration) |
-| Timer-Dauer | `number` | Auto-Aus-Timer-Länge, 0–12 h (Konfiguration) |
+| Timer-Dauer | `number` | Auto-Aus-Timer-Länge, 0–12 h in 1-h-Schritten (Konfiguration); die Taste am Gerät bietet nur 1, 2, 3, 4, 8 und 12 h |
 | Timer-Restzeit | `sensor` | Countdown in Minuten (nur lesbar) |
 | Signalstärke | `sensor` | WiFi-RSSI in dBm (Diagnose, standardmäßig aus) |
 | Laufzeit | `sensor` | Geräte-Laufzeit in Sekunden (Diagnose, standardmäßig aus) |

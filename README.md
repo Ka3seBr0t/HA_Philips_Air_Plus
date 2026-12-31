@@ -83,7 +83,7 @@ captures.
 | Fan | `fan` | on/off, speed 1/2/3 (percentage), presets **sleep** / **natural**, oscillate |
 | Key beep | `switch` | key-tone on/off (config) |
 | Timer | `switch` | auto-off timer on/off (config) |
-| Timer duration | `number` | auto-off timer length, 0–12 h (config) |
+| Timer duration | `number` | auto-off timer length, 0–12 h in 1 h steps (config); the button on the fan only offers 1, 2, 3, 4, 8 and 12 h |
 | Timer remaining | `sensor` | countdown minutes (read-only) |
 | Signal strength | `sensor` | WiFi RSSI dBm (diagnostic, off by default) |
 | Uptime | `sensor` | device runtime seconds (diagnostic, off by default) |

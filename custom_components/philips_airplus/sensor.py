@@ -25,7 +25,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
     PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     UnitOfInformation,
@@ -56,6 +55,7 @@ from .const import (
     D_WICK_TOTAL,
     DOMAIN,
     MANUFACTURER,
+    MICROGRAMS_PER_CUBIC_METER,
     MODEL_CX3550,
 )
 from .coordinator import PhilipsAirplusCoordinator
@@ -108,7 +108,7 @@ REPORTED_SENSORS = (
         translation_key="pm25",
         code=D_PM25,
         device_class=SensorDeviceClass.PM25,
-        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     AirplusSensorDescription(
