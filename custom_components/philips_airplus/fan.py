@@ -39,6 +39,7 @@ from .const import (
     SPEED_COUNT,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .purifier import PurifierFan, is_purifier
 
 # Manual speed level <-> HA percentage (speed_count=3 -> [33, 67, 100]).
 _LEVEL_TO_PCT = {0: 0, 1: 33, 2: 67, 3: 100}
@@ -63,9 +64,13 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(
-        PhilipsAirplusFan(coordinator) for coordinator in store["coordinators"].values()
-    )
+    entities = []
+    for c in store["coordinators"].values():
+        if is_purifier(c):
+            entities.append(PurifierFan(c))
+        else:
+            entities.append(PhilipsAirplusFan(c))
+    async_add_entities(entities)
 
 
 class PhilipsAirplusFan(CoordinatorEntity, FanEntity):

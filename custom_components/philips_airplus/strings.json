@@ -48,20 +48,86 @@
             }
           }
         }
+      },
+      "purifier": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Auto"
+            }
+          }
+        }
       }
     },
     "switch": {
       "beep": { "name": "Key beep" },
-      "timer": { "name": "Timer" }
+      "timer": { "name": "Timer" },
+      "child_lock": { "name": "Child lock" },
+      "button_lights": { "name": "Button lights" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer remaining" },
       "rssi": { "name": "Signal strength" },
       "runtime": { "name": "Uptime" },
-      "free_memory": { "name": "Free memory" }
+      "free_memory": { "name": "Free memory" },
+      "pm25": { "name": "PM2.5" },
+      "allergen_index": { "name": "Allergen index" },
+      "prefilter_clean": { "name": "Pre-filter clean in" },
+      "hepa_filter_left": { "name": "HEPA filter remaining" },
+      "carbon_filter_left": { "name": "Active carbon filter remaining" },
+      "error_code": { "name": "Error code" },
+      "hepa_in_use": { "name": "HEPA filter in use" },
+      "hepa_average": { "name": "HEPA filter average lifetime" },
+      "carbon_in_use": { "name": "Active carbon filter in use" },
+      "carbon_average": { "name": "Active carbon filter average lifetime" },
+      "prefilter_in_use": { "name": "Pre-filter last cleaned" },
+      "prefilter_average": { "name": "Pre-filter average cleaning interval" }
     },
     "number": {
       "timer_hours": { "name": "Timer duration" }
+    },
+    "select": {
+      "auto_program": {
+        "name": "Auto program",
+        "state": {
+          "general": "General",
+          "allergen": "Allergen",
+          "bacteria": "Bacteria & virus"
+        }
+      },
+      "light_brightness": {
+        "name": "Light brightness",
+        "state": {
+          "off": "Off",
+          "25": "25 %",
+          "50": "50 %",
+          "75": "75 %",
+          "100": "100 %"
+        }
+      },
+      "display": {
+        "name": "Display",
+        "state": {
+          "allergen_index": "Allergen index",
+          "pm25": "PM2.5"
+        }
+      },
+      "timer": {
+        "name": "Timer",
+        "state": {
+          "off": "Off",
+          "1": "1 h",
+          "2": "2 h",
+          "4": "4 h",
+          "8": "8 h",
+          "12": "12 h"
+        }
+      }
+    },
+    "button": {
+      "hepa_changed": { "name": "HEPA filter changed" },
+      "carbon_changed": { "name": "Active carbon filter changed" },
+      "prefilter_changed": { "name": "Pre-filter cleaned" }
     }
   }
 }

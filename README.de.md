@@ -96,6 +96,42 @@ Alle Steuer-Writes sind an einem physischen CX3550/01 verifiziert: An/Aus,
 Stufe 1/2/3, Schlafen-/Natürlich-Presets, Oszillation, Piepton, Timer An/Aus
 und -Dauer.
 
+## Luftreiniger (AC-Serie)
+
+Luftreiniger der AC-Serie, die in der Air+-App eingebunden sind (verifiziert:
+**AC2889/10**), laufen über dasselbe Cloud-Backend und werden automatisch
+erkannt (Modell-ID beginnt mit `AC`). Ihr Shadow nutzt die klassischen
+Philips-Luftreiniger-Schlüssel (`pwr`, `mode`, `om`, `pm25`, `iaql`,
+`fltsts*`, …) statt D-Codes und bekommt deshalb eigene Entitäten:
+
+| Entität | Plattform | Steuert / zeigt |
+|---|---|---|
+| Luftreiniger | `fan` | an/aus, 5 Stufen (Schlaf / 1 / 2 / 3 / Turbo), Voreinstellung **Automatisch** |
+| Automatik-Programm | `select` | Programm für *Automatisch*: Allgemein / Allergen / Bakterien und Viren |
+| PM2.5 | `sensor` | µg/m³ |
+| Allergen-Index | `sensor` | Innenraum-Allergen-Index 1–12 |
+| Vorfilter / HEPA / Aktivkohle | `sensor` | Reststunden laut Gerät |
+| Kindersicherung, Tastenbeleuchtung | `switch` | (Konfiguration) |
+| Lichthelligkeit, Anzeige, Timer | `select` | (Konfiguration) |
+| Timer-Restzeit, Fehlercode | `sensor` | (Diagnose) |
+| *Filter gewechselt*-Knöpfe | `button` | eigenes Filter-Protokoll, siehe unten |
+| *… in Benutzung* / *… Durchschnitt* | `sensor` | Tage seit dem letzten Eintrag / durchschnittlicher Abstand |
+
+**Warum nur eine Voreinstellung:** Die HomeKit-Bridge von Home Assistant
+bildet eine `auto`-Voreinstellung auf den Luftreiniger-Zustand
+*Automatisch / Manuell* ab, macht aber aus jeder weiteren Voreinstellung einen
+eigenen Schalter in Apple Home. Deshalb liegt das Automatik-Programm in einer
+eigenen Auswahl.
+
+**Filter-Protokoll:** Die Filterzähler des Geräts werden oft zurückgesetzt,
+ohne dass der Filter wirklich getauscht wurde. Drück den passenden
+*gewechselt*-Knopf nur beim echten Tausch/Reinigen; die Integration speichert
+das Datum lokal (`.storage`) und zeigt, wie lange der aktuelle Filter drin ist
+und wie lange du Filter im Schnitt nutzt.
+
+Ein Beispiel-Dashboard (Anzeigen in den Farbstufen des Geräts, Verlauf,
+Filterübersicht) liegt unter [`examples/purifier_dashboard.yaml`](examples/purifier_dashboard.yaml).
+
 ## Fehlerbehebung
 
 - **"Could not find the signing value in that file"** — stell sicher, dass

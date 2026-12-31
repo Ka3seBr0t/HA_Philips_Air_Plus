@@ -42,6 +42,7 @@ from .const import (
     MODEL_CX3550,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .purifier import async_filterlog_entities, is_purifier, purifier_sensors
 
 
 async def async_setup_entry(
@@ -49,6 +50,17 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
+        if is_purifier(coordinator):
+            async_add_entities(
+                purifier_sensors(coordinator)
+                + await async_filterlog_entities(hass, coordinator, "sensor")
+                + [
+                    PhilipsAirplusRssiSensor(coordinator),
+                    PhilipsAirplusRuntimeSensor(coordinator),
+                    PhilipsAirplusFreeMemorySensor(coordinator),
+                ]
+            )
+            continue
         entities = [
             PhilipsAirplusTimerRemaining(coordinator),
             PhilipsAirplusRssiSensor(coordinator),
