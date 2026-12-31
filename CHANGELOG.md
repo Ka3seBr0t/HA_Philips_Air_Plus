@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
 ### Added
 - Guide "How to test a device and send a log" in the README, and issue forms
   for device reports and bugs.
@@ -16,6 +18,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Comments and docs reworded and checked against the code.
 
 ### Fixed
+- Starting Home Assistant without internet no longer asks for a new sign-in. The
+  integration now tries again by itself and only asks if Philips refuses the
+  sign-in.
 - The device name of classic purifiers is now masked in the debug log and in
   diagnostics.
 - The disconnect log message showed paho's flags instead of the reason.

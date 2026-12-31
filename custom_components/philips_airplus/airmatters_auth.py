@@ -39,6 +39,10 @@ HOST = "https://www.api.air.philips.com/"
 UA = "okhttp/4.9.3"
 
 
+class AuthRejectedError(Exception):
+    """Philips answered and refused the sign-in, so retrying does not help."""
+
+
 def _hmac_hex(data: str, key: str) -> str:
     """gaoda HMACSHA256Utils.sha256_HMAC: HmacSHA256(key, data) -> lowercase hex."""
     return hmac.new(key.encode("utf-8"), data.encode("utf-8"), hashlib.sha256).hexdigest()
@@ -91,7 +95,11 @@ def _request(url, method="GET", body_obj=None, headers=None, timeout=70, retries
 
 
 def get_jwt(username: str, msecret: str) -> str:
-    """Step 1: signed getToken -> 7-day enduser JWT. Retries on 503 and non-JSON replies."""
+    """Step 1: signed getToken -> 7-day enduser JWT.
+
+    Raises AuthRejectedError if Philips refuses the sign-in and RuntimeError if the
+    cloud cannot be reached. Retries on 429, 5xx and non-JSON replies.
+    """
     for _ in range(8):
         ts = str(int(time.time()))
         sig = _signature(ts, username, msecret)
@@ -103,6 +111,8 @@ def get_jwt(username: str, msecret: str) -> str:
         }
         status, txt = _request(HOST + "enduser/v2/getToken/", method="POST",
                                body_obj=body, headers=headers)
+        if status is None:  # no connection, _request has already retried
+            raise RuntimeError(f"getToken failed: {txt[:200]}")
         try:
             data = json.loads(txt)
         except Exception:  # noqa: BLE001
@@ -110,7 +120,10 @@ def get_jwt(username: str, msecret: str) -> str:
             continue
         if data.get("meta", {}).get("code") == 0:
             return data["data"]["token"]
-        raise RuntimeError(f"getToken failed: {status} {txt[:200]}")
+        if status == 429 or status >= 500:
+            time.sleep(2.0)
+            continue
+        raise AuthRejectedError(f"getToken rejected: {status} {txt[:200]}")
     raise RuntimeError("getToken exhausted retries (persistent 503?)")
 
 

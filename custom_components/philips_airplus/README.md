@@ -79,7 +79,7 @@ You do not need a password or any device ids.
   each other.
 - The JWT is valid for 7 days. A new one is fetched on the next connect once less
   than a day is left.
-- If signing in fails while the integration starts, HA asks you to sign in again.
-  You only need a new email code, the signing value is still stored. Only entries
-  from before v0.2.0 also need the APK. A missing internet connection at startup
-  can trigger this too, then reloading the integration is enough.
+- If Philips refuses the sign-in while the integration starts, HA asks you to sign
+  in again. You only need a new email code, the signing value is still stored. Only
+  entries from before v0.2.0 also need the APK. If the cloud cannot be reached, HA
+  tries again by itself.

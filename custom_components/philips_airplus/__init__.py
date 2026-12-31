@@ -69,13 +69,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryAuthFailed("Missing msecret, re-authentication required")
     data = PhilipsAirplusData(hass, user_id, msecret)
 
-    # Auth check (signed getToken -> JWT). Every failure starts a reauth, also a
-    # network outage: get_jwt does not tell the two apart.
+    # Sign in (signed getToken -> JWT). Only a refused sign-in needs the user. If the
+    # cloud cannot be reached, HA tries again later.
     try:
         jwt = await hass.async_add_executor_job(data.get_jwt)
-    except Exception as err:  # noqa: BLE001
+    except auth.AuthRejectedError as err:
         _LOGGER.warning("Philips Air+: auth failed for user %s: %s", user_id[:8], err)
         raise ConfigEntryAuthFailed(f"Philips Air+ authentication failed: {err}") from err
+    except Exception as err:  # noqa: BLE001
+        raise ConfigEntryNotReady(f"Philips cloud not reachable: {err}") from err
 
     # Discover devices. A failure here is usually temporary (503), so HA retries.
     try:

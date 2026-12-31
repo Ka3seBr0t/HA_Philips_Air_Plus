@@ -60,7 +60,8 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
      `adb shell pm path com.philips.ph.homecare`, then `adb pull <path>`.
    - **As a download** (easier): pick the latest version on
      [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     Tested with 3.21.0. The integration only searches the file for the signing value and never runs it.
+     Tested with 3.21.0. The integration only searches the file for the signing
+     value and never runs it.
    - **iPhone users:** the APK is only a file you upload once. No Android
      device is needed: download it in a browser on any computer, and keep
      using the iOS app with the same Philips account.
@@ -187,10 +188,9 @@ step 4, use the buttons on the device instead.
 - **The device keeps going unavailable for a moment:** close the Philips phone app.
   The app and Home Assistant can disconnect each other. Home Assistant reconnects
   by itself.
-- **Home Assistant asks you to sign in again:** this happens when signing in to the
-  Philips cloud fails while the integration starts. A missing internet connection
-  can cause it too. In that case, reload the integration once you are online.
-  Otherwise enter your email and the new code.
+- **Home Assistant asks you to sign in again:** Philips refused the sign-in when the
+  integration started. Enter your email and the new code. If the cloud just cannot
+  be reached, Home Assistant tries again by itself (0.4.1 and newer).
 
 ## Repository layout
 

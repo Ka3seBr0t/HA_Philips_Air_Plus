@@ -62,8 +62,8 @@ suchen oder auf den Button oben klicken, dann herunterladen. Oder kopier
      `adb shell pm path com.philips.ph.homecare`, dann `adb pull <path>`.
    - **Als Download** (einfacher): die neueste Version von
      [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     Getestet mit 3.21.0. Die Integration durchsucht die Datei nur nach dem Signierwert und führt sie
-     nie aus.
+     Getestet mit 3.21.0. Die Integration durchsucht die Datei nur nach dem
+     Signierwert und führt sie nie aus.
    - **iPhone-Nutzer:** Die APK ist nur eine Datei, die einmal hochgeladen
      wird. Ein Android-Gerät ist nicht nötig: am Computer im Browser
      herunterladen und die iOS-App mit demselben Philips-Konto weiter nutzen.
@@ -195,10 +195,9 @@ trennen, nimm stattdessen die Tasten am Gerät.
 - **Das Gerät ist immer wieder kurz nicht verfügbar:** Schließ die Philips-App auf
   dem Handy. App und Home Assistant können sich gegenseitig trennen. Home
   Assistant verbindet sich von selbst wieder.
-- **Home Assistant verlangt eine neue Anmeldung:** Das passiert, wenn die
-  Anmeldung bei der Philips-Cloud beim Start der Integration fehlschlägt. Auch
-  eine fehlende Internetverbindung kann der Grund sein. Lade die Integration dann
-  neu, sobald du wieder online bist. Sonst gib E-Mail und neuen Code ein.
+- **Home Assistant verlangt eine neue Anmeldung:** Philips hat die Anmeldung beim
+  Start der Integration abgelehnt. Gib E-Mail und neuen Code ein. Ist die Cloud nur
+  nicht erreichbar, versucht Home Assistant es von selbst noch einmal (ab 0.4.1).
 
 ## Repository-Aufbau
 
