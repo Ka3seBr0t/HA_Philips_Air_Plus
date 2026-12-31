@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 - **Humidifiers** (HU5710, HU1509, HU1510, HU4209, HU4210): `humidifier` entity
   with target humidity (30–70 %) and modes auto / sleep / medium / high, plus
