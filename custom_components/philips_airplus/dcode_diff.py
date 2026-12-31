@@ -22,7 +22,7 @@ NOISY_KEYS = frozenset({
 
 # Identifying keys: their values are masked in log output so a debug log can be
 # shared in an issue without leaking device ids, serial or the user's device name.
-LOG_REDACT_KEYS = frozenset({"DeviceId", "ProductId", "D01S0D", "D01S03", "registration_id"})
+LOG_REDACT_KEYS = frozenset({"DeviceId", "ProductId", "D01S0D", "D01S03", "name", "registration_id"})
 
 
 def diff_reported(

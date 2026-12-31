@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Guide "How to test a device and send a log" in the README, and issue forms
+  for device reports and bugs.
+
+### Changed
+- READMEs describe all supported device types, not only the CX3550 fan.
+
+### Fixed
+- The device name of classic purifiers is now masked in the debug log and in
+  diagnostics.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

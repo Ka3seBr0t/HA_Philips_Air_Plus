@@ -1,0 +1,58 @@
+name: Test result or new device
+description: Tell us how your model works, or help add one. / Rückmeldung zu einem Gerät (gern auf Deutsch).
+title: "[Device] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Deutsch ist auch okay. / German is fine too.
+
+        If everything works, the first three fields are enough. If something is wrong or missing, please follow
+        [How to test a device and send a log](https://github.com/Ka3seBr0t/HA_Philips_Air_Plus#how-to-test-a-device-and-send-a-log).
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: As shown on the device page in Home Assistant or on the type plate.
+      placeholder: AC3210/10
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Integration version
+      description: 0.4.0 or newer, please. HACS shows it on the Philips Air+ page.
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What works, what does not, what is missing?
+      placeholder: |
+        On/off: works
+        Speeds: 4 and 5 are swapped
+        Child lock: missing
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you pressed, in order
+      description: Only needed with a log. Without this list nobody can tell which code belongs to which function.
+      placeholder: |
+        14:02 speed 1
+        14:03 speed 2
+        14:04 sleep mode on
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines containing "D-code"
+      description: Paste only these lines. Other lines can contain device ids or data of other integrations.
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: Drag the file into this field. Check it for personal data first, issues are public.

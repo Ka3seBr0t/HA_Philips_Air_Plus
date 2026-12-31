@@ -6,17 +6,19 @@
 
 [![Öffne deine Home-Assistant-Instanz und öffne ein Repository in der Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
 
-Eine Home-Assistant-Custom-Integration für **Philips-Air+-Cloud-only-Ventilatoren**,
-verifiziert am **CX3550/01** (Standventilator "Series 3000", Air-Matters-App).
-Diese Ventilatoren haben keine lokale API — sie werden über ein AWS-IoT-Device-Shadow
-per MQTT-over-WSS gesteuert, hinter Philips' clientseitig signierter *air-matters/gaoda*-
-Auth-Kette.
+Eine Home-Assistant-Custom-Integration für Geräte in der **Philips-Air+-App**:
+Ventilatoren, Luftreiniger, Luftbefeuchter und Heizlüfter. Gebaut für den
+**CX3550/01** (Standventilator "Series 3000") und daran verifiziert. Was bei
+welchem Gerät geht, steht unter [Weitere Modelle](#weitere-modelle).
+
+Sie spricht mit der Philips-Cloud (AWS-IoT-Device-Shadow per MQTT-over-WSS,
+hinter Philips' clientseitig signierter *air-matters/gaoda*-Auth-Kette) und
+braucht deshalb eine Internetverbindung. Der CX3550 hat gar keine lokale API.
 
 > **Nicht** die Upstream-Versuni/HomeID-Integration (z.B.
 > `ShorMeneses/philips-airplus-homeassistant`). Die liefert "no devices
-> found" für den CX3550 — sie zielt auf ein anderes Backend (die
-> AC-Luftreiniger-Linie). Diese Integration spricht das tatsächliche
-> Cloud-Protokoll des Ventilators.
+> found" für den CX3550, weil sie ein anderes Philips-Backend nutzt. Wenn eine
+> der beiden dein Gerät nicht findet, probier die andere.
 
 ## Haftungsausschluss
 
@@ -31,7 +33,7 @@ der App.* Dies ist **keine Rechtsberatung**.
 
 ## Warum du eine APK bereitstellen musst
 
-Das Cloud-Backend dieses Ventilators braucht einen clientseitigen
+Die Philips-Air+-Cloud braucht einen clientseitigen
 HMAC-Signierwert (`mSecret`), den Philips ausschließlich in der eigenen App
 einbettet — es gibt keine API, keinen Konfigurations-Endpunkt und keinen
 Account-Flow, der ihn herausgibt. Der einzige Weg, ihn zu bekommen, ist die
@@ -49,9 +51,8 @@ für die (winzige, abhängigkeitsfreie) Extraktions-Logik.
 
 ### 1. Installation via HACS
 
-Klick auf den "In HACS öffnen"-Button oben (fügt dieses Repository
-automatisch zu HACS hinzu), installier dann "Philips Air+" aus HACS. Oder
-füg es manuell als HACS-Custom-Repository hinzu, oder kopier
+Die Integration ist in der HACS-Standardliste: in HACS nach "Philips Air+"
+suchen oder auf den Button oben klicken, dann herunterladen. Oder kopier
 `custom_components/philips_airplus/` in deinen HA-Ordner
 `config/custom_components/`. Home Assistant neu starten.
 
@@ -82,7 +83,7 @@ füg es manuell als HACS-Custom-Repository hinzu, oder kopier
 Das war's — kein Passwort, keine manuellen IDs, nichts, was aus
 Traffic-Mitschnitten rausgesucht werden müsste.
 
-## Was du bekommst (pro Ventilator)
+## Was du bekommst (CX3550)
 
 | Entität | Plattform | Steuert / zeigt |
 |---|---|---|
@@ -111,15 +112,12 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
 | HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 %, Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
-| alles andere | wird wie ein CX3550 behandelt | An/Aus funktioniert meist |
+| alles andere | wird wie ein CX3550 behandelt | An/Aus funktioniert meist, bitte Modell melden |
 
 Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
-für dieselben Modelle dokumentiert. Wenn etwas nicht stimmt, öffne ein Issue mit
-Debug-Log (Einstellungen → Geräte & Dienste → Philips Air+ → Debug-Protokollierung
-aktivieren, dann die Funktionen in der Philips-App durchgehen). Geräte-IDs und
--Namen sind im protokollierten Gerätezustand maskiert, prüf die Datei trotzdem
-vor dem Hochladen.
+für dieselben Modelle dokumentiert. Ob es klappt oder nicht, gib bitte Bescheid:
+[Gerät testen und Log einschicken](#gerät-testen-und-log-einschicken).
 
 Je nach Modell gibt es außerdem einen Schalter für Kinder-/Haustiersperre, eine
 Auswahl für die Displayhelligkeit und Sensoren für PM2.5, Allergenindex,
@@ -166,6 +164,34 @@ und wie lange du Filter im Schnitt nutzt.
 Ein Beispiel-Dashboard (Anzeigen in den Farbstufen des Geräts, Verlauf,
 Filterübersicht) liegt unter [`examples/purifier_dashboard.yaml`](examples/purifier_dashboard.yaml).
 
+## Gerät testen und Log einschicken
+
+Programmierkenntnisse brauchst du nicht. Wenn alles klappt, reicht ein kurzer
+Kommentar mit deinem Modell. Wenn etwas nicht stimmt oder fehlt:
+
+1. Auf 0.4.0 oder neuer aktualisieren und Home Assistant neu starten. Ältere
+   Versionen schreiben persönliche Daten in die Diagnosedatei.
+2. **Diagnose herunterladen:** Einstellungen → Geräte & Dienste → Philips Air+ →
+   dein Gerät → *Diagnose herunterladen*. Sie zeigt den aktuellen Zustand des Geräts.
+3. **Debug-Protokollierung einschalten:** Einstellungen → Geräte & Dienste →
+   Philips Air+ → ⋮ → *Debug-Protokollierung aktivieren*.
+4. **Immer nur eine Sache ändern**, am Gerät oder in der Philips-App: jede Stufe,
+   jeden Modus, Kindersicherung, Display und so weiter. Nach jedem Schritt etwa
+   40 Sekunden warten und Uhrzeit und Aktion notieren, z. B. `14:02 Stufe 1`.
+5. **Debug-Protokollierung im selben Menü wieder ausschalten.** Home Assistant
+   lädt das Log dann herunter.
+6. Das Log in einem Texteditor öffnen und **nur die Zeilen mit `D-code`**
+   kopieren. Sie zeigen, welcher Wert sich geändert hat, IDs und Namen sind
+   maskiert. Andere Zeilen können Geräte-IDs oder Daten anderer Integrationen
+   enthalten.
+7. [Issue öffnen](https://github.com/Ka3seBr0t/HA_Philips_Air_Plus/issues/new/choose)
+   oder in einem bestehenden antworten: mit Modell, der Liste aus Schritt 4, den
+   `D-code`-Zeilen und der Diagnosedatei. Issues sind öffentlich, schau deshalb
+   vorher alles durch.
+
+Falls sich Philips-App und Home Assistant bei Schritt 4 ständig gegenseitig
+trennen, nimm stattdessen die Tasten am Gerät.
+
 ## Fehlerbehebung
 
 - **"Could not find the signing value in that file"** — stell sicher, dass
@@ -187,7 +213,10 @@ Filterübersicht) liegt unter [`examples/purifier_dashboard.yaml`](examples/puri
 
 ```
 custom_components/philips_airplus/   die Integration (das, was HACS installiert)
-notes/                                bereinigte RE-Prozess-Notizen (keine Secrets/persönlichen Daten)
+examples/                           Beispiel-Dashboard
+notes/                              bereinigte RE-Prozess-Notizen (keine Secrets/persönlichen Daten)
+scripts/                            Entwicklungs-Helfer, für den Betrieb nicht nötig
+tests/                              automatische Tests
 ```
 
 Dekompilierte APK-Inhalte, RE-Tooling und rohe Netzwerk-Mitschnitte aus der
