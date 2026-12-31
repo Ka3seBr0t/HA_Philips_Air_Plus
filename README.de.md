@@ -13,7 +13,10 @@ welchem Gerät geht, steht unter [Weitere Modelle](#weitere-modelle).
 
 Sie spricht mit der Philips-Cloud (AWS-IoT-Device-Shadow per MQTT-over-WSS,
 hinter Philips' clientseitig signierter *air-matters/gaoda*-Auth-Kette) und
-braucht deshalb eine Internetverbindung. Der CX3550 hat gar keine lokale API.
+braucht deshalb eine Internetverbindung. Viele dieser Geräte lassen sich auch ohne
+Cloud steuern, zum Beispiel mit
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+Diese Integration kann das noch nicht.
 
 > **Nicht** die Upstream-Versuni/HomeID-Integration (z.B.
 > `ShorMeneses/philips-airplus-homeassistant`). Die liefert "no devices

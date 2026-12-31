@@ -13,7 +13,10 @@ the **CX3550/01** ("Series 3000" stand fan). See
 
 It talks to the Philips cloud (an AWS IoT device shadow over MQTT-over-WSS,
 behind Philips' client-signed *air-matters/gaoda* auth chain), so it needs an
-internet connection. The CX3550 has no local API at all.
+internet connection. Many of these devices can also be controlled without the
+cloud, for example with
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+This integration does not support that yet.
 
 > **Not** the upstream Versuni/HomeID integration (e.g.
 > `ShorMeneses/philips-airplus-homeassistant`). That one returns "no devices
