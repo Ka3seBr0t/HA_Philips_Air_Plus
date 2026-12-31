@@ -1,7 +1,7 @@
 """Humidifier platform for Philips Air+ (HU series, D-code shadow).
 
   on/off            D03102  0/1
-  target humidity   D03128  30..70 % in steps of 5
+  target humidity   D03128  up to 70 %, minimum and step depend on the model
   current humidity  D03125  %
   mode              D0310C  0=auto, 17=sleep, 19=medium, 65=high
 
@@ -25,7 +25,8 @@ from .coordinator import PhilipsAirplusCoordinator
 from .entity import AirplusEntity
 from .models import get_profile, is_classic_purifier
 
-_MIN, _MAX, _STEP = 30, 70, 5
+_MAX = 70
+_QUICK_DRY_CODES = ("D03138", "D03139")
 
 
 async def async_setup_entry(
@@ -45,9 +46,7 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
     _attr_name = None  # use the device name
     _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
     _attr_supported_features = HumidifierEntityFeature.MODES
-    _attr_min_humidity = _MIN
     _attr_max_humidity = _MAX
-    _attr_target_humidity_step = _STEP
 
     def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
         super().__init__(coordinator)
@@ -55,6 +54,23 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
         self._attr_unique_id = f"{coordinator.device_id}_humidifier"
         self._attr_translation_key = self._profile.translation_key
         self._attr_available_modes = list(self._profile.presets)
+
+    @property
+    def _humidity_range(self) -> tuple[int, int]:
+        """(minimum, step). Read per state, the shadow arrives after the setup."""
+        reduced = self._profile.humidity_without_quick_dry
+        data = self.coordinator.data or {}
+        if reduced and not any(data.get(code) is not None for code in _QUICK_DRY_CODES):
+            return reduced
+        return self._profile.humidity
+
+    @property
+    def min_humidity(self) -> int:
+        return self._humidity_range[0]
+
+    @property
+    def target_humidity_step(self) -> int:
+        return self._humidity_range[1]
 
     @property
     def is_on(self) -> bool:
@@ -79,7 +95,8 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
         await self.coordinator.async_set_desired({D_POWER: 0})
 
     async def async_set_humidity(self, humidity: int) -> None:
-        target = max(_MIN, min(_MAX, int(humidity / _STEP + 0.5) * _STEP))
+        minimum, step = self._humidity_range
+        target = max(minimum, min(_MAX, int(humidity / step + 0.5) * step))
         await self.coordinator.async_set_desired({D_HUMIDITY_TARGET: target})
 
     async def async_set_mode(self, mode: str) -> None:

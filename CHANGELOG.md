@@ -5,17 +5,33 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
 ### Added
+- **CX7550** support: 12 speeds, presets auto / sleep / natural, oscillation and
+  display brightness. Not yet verified on a device.
+- Child lock for the CX3120. Not yet verified on a device.
+- HU5600, AC3420 and AC3421 are recognised. Models that are not listed are
+  matched by the device type the cloud reports, as the Philips app does.
 - Guide "How to test a device and send a log" in the README, and issue forms
   for device reports and bugs.
 
 ### Changed
+- **Heaters (CX3120, CX5120) and unknown models only get on/off, key beep and
+  timer.** The room temperature stays. Before, they got the CX3550 speeds and presets, whose values the
+  Philips app does not use for heaters.
+- Humidifiers offer the same target humidity steps as the app: 10 % steps on
+  the HU4209 and HU4210, and 40 to 70 % in 10 % steps on the HU1509, HU1510 and
+  HU5600 unless the device has quick dry.
 - READMEs describe all supported device types, not only the CX3550 fan.
 - Clearer texts in the setup dialog. A failed sign-in no longer blames the APK
   region, it is often just the internet connection.
 - Comments and docs reworded and checked against the code.
 
 ### Fixed
+- Starting Home Assistant without internet no longer asks for a new sign-in. The
+  integration now tries again by itself and only asks if Philips refuses the
+  sign-in.
 - The device name of classic purifiers is now masked in the debug log and in
   diagnostics.
 - The disconnect log message showed paho's flags instead of the reason.

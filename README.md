@@ -58,11 +58,10 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
    to get it:
    - **From your own Android phone** (most trustworthy):
      `adb shell pm path com.philips.ph.homecare`, then `adb pull <path>`.
-   - **As a download** (easier):
-     [APKMirror, version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/).
-     If that link no longer works, pick a version on the
-     [overview page](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     The integration only searches the file for the signing value and never runs it.
+   - **As a download** (easier): pick the latest version on
+     [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
+     Tested with 3.21.0. The integration only searches the file for the signing
+     value and never runs it.
    - **iPhone users:** the APK is only a file you upload once. No Android
      device is needed: download it in a browser on any computer, and keep
      using the iOS app with the same Philips account.
@@ -95,16 +94,19 @@ Other devices bound to the Air+ app are detected by their model id:
 | Models | Main entity | Status |
 |---|---|---|
 | CX3550 | `fan` | verified |
-| CX3120, CX5120, CX7550 heaters | `fan` as for the CX3550, plus room temperature | temperature verified on CX3120/01; no heating control |
+| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate | **not verified yet** |
+| CX3120, CX5120 heaters | `fan` with on/off only, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
-| HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 %, modes auto / sleep / medium / high | **not verified yet** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
+| HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
-| anything else | treated like a CX3550 | on/off usually works, please report your model |
+| anything else | `fan` with on/off only, unless the cloud reports a known device type | please report your model |
 
 The "not verified yet" rows use the codes documented by
-[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
-for the same models. Whether it works or not, please report it:
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+The Philips Air+ app 3.21.0 uses the same values, but it does not name the
+AC22xx and AC32xx models. Nobody has tested these rows on a real device through
+this integration yet. Whether it works or not, please report it:
 [How to test a device and send a log](#how-to-test-a-device-and-send-a-log).
 
 Depending on the model you also get a child/pet lock switch, a display
@@ -189,10 +191,9 @@ step 4, use the buttons on the device instead.
 - **The device keeps going unavailable for a moment:** close the Philips phone app.
   The app and Home Assistant can disconnect each other. Home Assistant reconnects
   by itself.
-- **Home Assistant asks you to sign in again:** this happens when signing in to the
-  Philips cloud fails while the integration starts. A missing internet connection
-  can cause it too. In that case, reload the integration once you are online.
-  Otherwise enter your email and the new code.
+- **Home Assistant asks you to sign in again:** Philips refused the sign-in when the
+  integration started. Enter your email and the new code. If the cloud just cannot
+  be reached, Home Assistant tries again by itself (0.5.0 and newer).
 
 ## Repository layout
 

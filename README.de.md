@@ -60,12 +60,10 @@ suchen oder auf den Button oben klicken, dann herunterladen. Oder kopier
    Wege, an sie heranzukommen:
    - **Vom eigenen Android-Handy** (am vertrauenswürdigsten):
      `adb shell pm path com.philips.ph.homecare`, dann `adb pull <path>`.
-   - **Als Download** (einfacher):
-     [APKMirror, Version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/).
-     Falls der Link nicht mehr geht, nimm eine Version von der
-     [Übersichtsseite](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
-     Die Integration durchsucht die Datei nur nach dem Signierwert und führt sie
-     nie aus.
+   - **Als Download** (einfacher): die neueste Version von
+     [APKMirror](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
+     Getestet mit 3.21.0. Die Integration durchsucht die Datei nur nach dem
+     Signierwert und führt sie nie aus.
    - **iPhone-Nutzer:** Die APK ist nur eine Datei, die einmal hochgeladen
      wird. Ein Android-Gerät ist nicht nötig: am Computer im Browser
      herunterladen und die iOS-App mit demselben Philips-Konto weiter nutzen.
@@ -100,16 +98,19 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | Modelle | Haupt-Entität | Stand |
 |---|---|---|
 | CX3550 | `fan` | verifiziert |
-| Heizlüfter CX3120, CX5120, CX7550 | `fan` wie beim CX3550, dazu Raumtemperatur | Temperatur am CX3120/01 verifiziert; keine Heizungssteuerung |
+| CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation | **noch nicht verifiziert** |
+| Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
 | AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
-| HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 %, Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
+| HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
-| alles andere | wird wie ein CX3550 behandelt | An/Aus funktioniert meist, bitte Modell melden |
+| alles andere | `fan` nur mit An/Aus, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
 
 Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
-für dieselben Modelle dokumentiert. Ob es klappt oder nicht, gib bitte Bescheid:
+dokumentiert. Die Philips-Air+-App 3.21.0 benutzt dieselben Werte, nennt aber die
+Modelle AC22xx und AC32xx nicht. An einem echten Gerät hat diese Zeilen mit dieser
+Integration noch niemand getestet. Ob es klappt oder nicht, gib bitte Bescheid:
 [Gerät testen und Log einschicken](#gerät-testen-und-log-einschicken).
 
 Je nach Modell gibt es außerdem einen Schalter für Kinder-/Haustiersperre, eine
@@ -197,10 +198,9 @@ trennen, nimm stattdessen die Tasten am Gerät.
 - **Das Gerät ist immer wieder kurz nicht verfügbar:** Schließ die Philips-App auf
   dem Handy. App und Home Assistant können sich gegenseitig trennen. Home
   Assistant verbindet sich von selbst wieder.
-- **Home Assistant verlangt eine neue Anmeldung:** Das passiert, wenn die
-  Anmeldung bei der Philips-Cloud beim Start der Integration fehlschlägt. Auch
-  eine fehlende Internetverbindung kann der Grund sein. Lade die Integration dann
-  neu, sobald du wieder online bist. Sonst gib E-Mail und neuen Code ein.
+- **Home Assistant verlangt eine neue Anmeldung:** Philips hat die Anmeldung beim
+  Start der Integration abgelehnt. Gib E-Mail und neuen Code ein. Ist die Cloud nur
+  nicht erreichbar, versucht Home Assistant es von selbst noch einmal (ab 0.5.0).
 
 ## Repository-Aufbau
 

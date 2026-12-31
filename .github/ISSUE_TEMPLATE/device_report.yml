@@ -22,8 +22,8 @@ body:
     id: version
     attributes:
       label: Integration version
-      description: 0.4.0 or newer, please. HACS shows it on the Philips Air+ page.
-      placeholder: 0.4.0
+      description: 0.5.0 or newer, please. HACS shows it on the Philips Air+ page.
+      placeholder: 0.5.0
     validations:
       required: true
   - type: textarea

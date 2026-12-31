@@ -11,9 +11,9 @@ Speeds 1/2/3 are a percentage in HA, sleep and natural are preset modes. Setting
 percentage writes the level to D0310D and D0310C, which ends the preset. Setting a
 preset writes D0310C and turns the device on, but leaves D0310D alone.
 
-The list above is the CX3550. AC purifiers with D-codes select both speeds and
-presets through D0310C alone (D0310D is read-only there) and do not oscillate;
-models.py holds the values per model.
+The list above is the CX3550. The CX7550 and AC purifiers with D-codes select both
+speeds and presets through D0310C alone (D0310D is read-only there). Heaters and
+unknown models only get on/off. models.py holds the values per model.
 """
 from __future__ import annotations
 
@@ -35,7 +35,6 @@ from .const import (
     MANUFACTURER,
     MODEL_CX3550,
     OSC_OFF,
-    OSC_ON_WRITE,
 )
 from .coordinator import PhilipsAirplusCoordinator
 from .models import get_profile, is_classic_purifier
@@ -85,14 +84,13 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         self._attr_unique_id = f"{coordinator.device_id}_fan"
         # Localizes the preset_mode display, see strings.json.
         self._attr_translation_key = profile.translation_key
-        self._attr_speed_count = profile.speed_count
-        self._attr_preset_modes = list(profile.presets)
-        self._attr_supported_features = (
-            FanEntityFeature.TURN_ON
-            | FanEntityFeature.TURN_OFF
-            | FanEntityFeature.SET_SPEED
-            | FanEntityFeature.PRESET_MODE
-        )
+        self._attr_supported_features = FanEntityFeature.TURN_ON | FanEntityFeature.TURN_OFF
+        if profile.speed_count:
+            self._attr_speed_count = profile.speed_count
+            self._attr_supported_features |= FanEntityFeature.SET_SPEED
+        if profile.presets:
+            self._attr_preset_modes = list(profile.presets)
+            self._attr_supported_features |= FanEntityFeature.PRESET_MODE
         if profile.oscillation:
             self._attr_supported_features |= FanEntityFeature.OSCILLATE
 
@@ -122,6 +120,8 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
 
     @property
     def percentage(self) -> int | None:
+        if not self._profile.speed_count:
+            return None
         rep = self._rep()
         if int(rep.get(D_POWER, 0)) != 1:
             return 0
@@ -161,7 +161,7 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
     ) -> None:
         if preset_mode is not None:
             await self.async_set_preset_mode(preset_mode)
-        elif percentage is not None:
+        elif percentage is not None and self._profile.speed_count:
             await self.async_set_percentage(percentage)
         else:
             await self.coordinator.async_set_desired({D_POWER: 1})
@@ -184,5 +184,5 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
 
     async def async_oscillate(self, oscillating: bool) -> None:
         await self.coordinator.async_set_desired(
-            {D_OSCILLATE: OSC_ON_WRITE if oscillating else OSC_OFF}
+            {D_OSCILLATE: self._profile.oscillation if oscillating else OSC_OFF}
         )
