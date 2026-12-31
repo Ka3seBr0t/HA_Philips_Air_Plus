@@ -5,10 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-31
+
+### Fixed
+- Humidifiers: an HU5710 ignored mode changes. The mode is now sent on its own,
+  as the Philips app does. If the device is off, it is switched on first. Not yet
+  confirmed on a device. (#8)
+
 ### Changed
-- Humidifiers: changing the mode of a running device sends only the mode, without
-  the power code. Possible fix for an HU5710 that ignored mode changes, not yet
-  confirmed. (#8)
+- README: installation through the Home Assistant Marketplace (formerly HACS),
+  and corrected the claim that the CX3550 has no local API.
 
 ## [0.5.0] - 2026-12-31
 

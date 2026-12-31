@@ -291,10 +291,17 @@ async def test_hu5710(hass, setup):
 
     coordinator.threadsafe_set_data({**ONLINE, "D03102": 0})
     await hass.async_block_till_done()
-    await hass.services.async_call(
-        "humidifier", "set_mode", {"entity_id": "humidifier.dev", "mode": "auto"}, blocking=True
+    coordinator.connection.sent.clear()
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "humidifier", "set_mode", {"entity_id": "humidifier.dev", "mode": "auto"}, blocking=True
+        )
     )
-    assert coordinator.connection.sent[-1] == {"D0310C": 0, "D03102": 1}
+    await asyncio.sleep(0.05)
+    assert coordinator.connection.sent == [{"D03102": 1}]  # the mode waits for the device
+    coordinator.threadsafe_set_data(ONLINE)
+    await call
+    assert coordinator.connection.sent == [{"D03102": 1}, {"D0310C": 0}]
 
 
 async def test_classic_purifier_and_shared_filter_log(hass, setup):
