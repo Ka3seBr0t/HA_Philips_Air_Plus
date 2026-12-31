@@ -3,7 +3,7 @@
 Maps the verified D-code shadow state to a Home Assistant fan entity:
 
   on/off          D03102   power flag 0/1
-  speed 1/2/3     D0310D   fan level (written to D0310C as well)
+  speed 1/2/3     D0310C   fan level (written to D0310D as well, which can lag behind)
   preset_mode     D0310C   17=sleep, 130=natural (reported as -126)
   oscillate       D0320F   write 90=on / 0=off, reported as 23040 / 0
 
@@ -41,7 +41,7 @@ from .models import get_profile, is_classic_purifier
 from .purifier import PurifierFan
 
 # Manual speed level <-> HA percentage (speed_count=3 -> [33, 67, 100]).
-_LEVEL_TO_PCT = {0: 0, 1: 33, 2: 67, 3: 100}
+_LEVEL_TO_PCT = {1: 33, 2: 67, 3: 100}
 
 
 def _pct_to_level(pct: int) -> int:
@@ -127,11 +127,10 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
             return None if self.is_on is None else 0
         if self._profile.mode_percentages is not None:
             return self._profile.mode_percentages.get(_norm_mode(rep.get(D_MODE)))
-        level = rep.get(D_SPEED)
-        try:
-            return _LEVEL_TO_PCT.get(int(level), None)
-        except (TypeError, ValueError):
-            return None
+        # After switching on, D0310D can stay 0 while D0310C already holds the level.
+        # In a preset, D0310C holds no level, and D0310D 0 then means "not known".
+        mode = _norm_mode(rep.get(D_MODE))
+        return _LEVEL_TO_PCT.get(mode if mode in _LEVEL_TO_PCT else _norm_mode(rep.get(D_SPEED)))
 
     @property
     def preset_mode(self) -> str | None:

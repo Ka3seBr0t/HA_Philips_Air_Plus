@@ -17,6 +17,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Display brightness on the AC3210 family and the humidifiers: D03104 is written
   too, as the Philips app does. Not yet tested on a device.
 - CX3550: 1 to 16 % switched the fan off. It now runs at the lowest speed.
+- CX3550: after switching on, the speed was often shown as 0 % although the fan was
+  running. In a preset without a known speed, no percentage is shown.
 - If Philips refuses the sign-in while Home Assistant is running, it now asks for a
   new sign-in. A token that became invalid early is replaced automatically.
 - After a restart, a device showed as off until it had sent its state. It now shows

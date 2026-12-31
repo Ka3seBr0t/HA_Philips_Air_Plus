@@ -109,6 +109,24 @@ async def test_cx3550_entities_and_commands_unchanged(hass, setup):
     ]
 
 
+@pytest.mark.parametrize(
+    ("mode", "level", "power", "percentage"),
+    [
+        (1, 0, 1, 33),  # seen on a CX3550/01 after switching it on at 10 %
+        (2, 2, 1, 67),
+        (17, 3, 1, 100),
+        (17, 0, 1, None),
+        (-126, None, 1, None),
+        (2, 0, 0, 0),
+    ],
+)
+async def test_cx3550_percentage(hass, setup, mode, level, power, percentage):
+    await setup("CX3550/01", {"D03102": power, "D0310C": mode, "D0310D": level})
+    state = hass.states.get("fan.dev")
+    assert state.state == ("on" if power else "off")
+    assert state.attributes.get("percentage") == percentage
+
+
 async def test_dcode_log_lines_contain_no_ids(hass, setup, caplog):
     """The README asks users to post the "D-code" log lines publicly."""
     caplog.set_level("DEBUG", logger="custom_components.philips_airplus")
