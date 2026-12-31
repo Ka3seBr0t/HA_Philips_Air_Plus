@@ -39,6 +39,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `async_update_data` instead of `_async_update_data`, so HA logged
   `NotImplementedError: Update method not implemented` every 30 s and
   device-side changes (buttons, remote) did not reach HA. (#4, #5, thanks @Jbde98)
+- Reconnecting gave up for good after a failed reconnect attempt, leaving the
+  device unavailable until a reload or command. It now keeps retrying with
+  backoff (2 s up to 5 min), and a missing broker reply times out after 15 s
+  instead of blocking forever.
 - Blocking call inside the event loop on connect (paho's `tls_set()`); the MQTT
   client now uses HA's shared SSL client context. (#5)
 - Diagnostics leaked personal data: account email, entry unique_id, public IP at

@@ -90,6 +90,7 @@ MODEL_CX3550 = "CX3550/01"
 # Reconnect backoff (seconds)
 RECONNECT_MIN = 2
 RECONNECT_MAX = 300
+CONNACK_TIMEOUT = 15  # seconds to wait for the broker to accept a connection
 
 # Reconcile poll: republish shadow/get on this cadence so device-side changes
 # (physical buttons on the unit, or a push missed while reconnecting) surface in HA.
@@ -119,6 +120,6 @@ __all__ = [
     "TOPIC_UPDATE", "TOPIC_UPDATE_ACCEPTED", "TOPIC_UPDATE_REJECTED",
     "TOPIC_UPDATE_DOCUMENTS",
     "MANUFACTURER", "MODEL_CX3550",
-    "RECONNECT_MIN", "RECONNECT_MAX", "REFRESH_INTERVAL",
+    "RECONNECT_MIN", "RECONNECT_MAX", "CONNACK_TIMEOUT", "REFRESH_INTERVAL",
     "UNIT_TIMER_MIN", "UNIT_SIGNAL", "UNIT_DURATION",
 ]
