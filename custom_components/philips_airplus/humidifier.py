@@ -100,6 +100,9 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
         await self.coordinator.async_set_desired({D_HUMIDITY_TARGET: target})
 
     async def async_set_mode(self, mode: str) -> None:
-        await self.coordinator.async_set_desired(
-            {D_POWER: 1, D_MODE: self._profile.presets[mode]}
-        )
+        desired = {D_MODE: self._profile.presets[mode]}
+        # An HU5710 ignored the mode when it came with the power code (issue #8). That
+        # the power code is the reason is a guess, so send it only if it is needed.
+        if not self.is_on:
+            desired[D_POWER] = 1
+        await self.coordinator.async_set_desired(desired)

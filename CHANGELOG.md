@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Humidifiers: changing the mode of a running device sends only the mode, without
+  the power code. Possible fix for an HU5710 that ignored mode changes, not yet
+  confirmed. (#8)
+
 ## [0.5.0] - 2026-12-31
 
 ### Added
