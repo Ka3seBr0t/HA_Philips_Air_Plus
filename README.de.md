@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/Ka3seBr0t/HA_Philips_Air_Plus/main/brand/logo.png" alt="Philips Air+ Integrations-Icon" width="96" height="96">
 
-[![Öffne deine Home-Assistant-Instanz und öffne ein Repository in der Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
+[![Öffne deine Home-Assistant-Instanz und öffne dieses Repository im Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
 
 Eine Home-Assistant-Custom-Integration für Geräte in der **Philips-Air+-App**:
 Ventilatoren, Luftreiniger, Luftbefeuchter und Heizlüfter. Gebaut für den
@@ -45,16 +45,22 @@ woandershin geschickt. Der Code dafür ist kurz:
 
 ## Einrichtung
 
-### 1. Installation via HACS
+### 1. Installation über den Marketplace
 
-Die Integration ist im HACS-Store, du musst kein eigenes Repository hinzufügen:
+Die Integration ist im Home Assistant Marketplace. Du musst kein eigenes
+Repository hinzufügen:
 
-1. HACS öffnen und nach "Philips Air+" suchen, oder auf den Button oben klicken.
+1. **Einstellungen → Marketplace** öffnen und nach "Philips Air+" suchen, oder auf
+   den Button oben klicken.
 2. Herunterladen.
 3. Home Assistant neu starten.
 
-Neue Versionen zeigt dir HACS ebenfalls an. Ohne HACS: kopier
-`custom_components/philips_airplus/` in deinen HA-Ordner
+Neue Versionen zeigt dir der Marketplace ebenfalls an.
+
+**Home Assistant 2026.10 oder älter:** Der Marketplace ist das frühere HACS und
+erst seit 2026.11 fest eingebaut. Auf älteren Versionen geht es genauso über HACS.
+
+**Von Hand:** kopier `custom_components/philips_airplus/` in deinen HA-Ordner
 `config/custom_components/` und starte Home Assistant neu.
 
 ### 2. Integration hinzufügen
@@ -210,7 +216,7 @@ trennen, nimm stattdessen die Tasten am Gerät.
 ## Repository-Aufbau
 
 ```
-custom_components/philips_airplus/   die Integration (das, was HACS installiert)
+custom_components/philips_airplus/   die Integration (das, was der Marketplace installiert)
 examples/                           Beispiel-Dashboard
 notes/                              Entwicklungsnotizen (keine Zugangs- oder persönlichen Daten)
 scripts/                            Entwicklungs-Helfer, für den Betrieb nicht nötig
