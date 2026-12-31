@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-shadow_dump.py — Standalone raw shadow/NCP capture for Philips Air+ FUSION devices.
+shadow_dump.py: standalone raw shadow/NCP capture for Philips Air+ FUSION devices.
+
+Does not work for the CX3550: its account device list is empty on this backend, see
+../notes/finding_fan_architecture.md. The integration uses a different backend.
 
 Purpose
 -------
 Authenticate to the Philips/Versuni cloud exactly the way the Home Assistant
 integrations do (email OTP -> Gigya/OIDC -> AWS IoT Custom Authorizer), connect
-to the AWS IoT MQTT-over-WSS broker for ONE device (e.g. the CX3550/01 fan), and
+to the AWS IoT MQTT-over-WSS broker for ONE device, and
 write every inbound message to captures/raw_shadow.jsonl with an ISO timestamp.
 
 It captures BOTH channels that matter for Philips Air+ class devices:
@@ -69,7 +72,7 @@ GIGYA_API_URL = "https://cdc.accounts.home.id"
 OIDC_ISSUER = f"https://cdc.accounts.home.id/oidc/op/v1.0/{GIGYA_API_KEY}"
 OIDC_AUTH_ENDPOINT = f"{OIDC_ISSUER}/authorize"
 OIDC_TOKEN_ENDPOINT = f"{OIDC_ISSUER}/token"
-# App OAuth profiles. SAME Gigya/OIDC endpoints — only client_id/redirect/scopes
+# App OAuth profiles. Same Gigya/OIDC endpoints, only client_id/redirect/scopes
 # differ. Air+ tokens are accepted by the IoT device-list API (lists fans/
 # purifiers); HomeID tokens see the VBS appliance backend (kitchen, e.g. airfryers).
 # (philips_airplus/const.py + email_auth.py EmailOTPAuth defaults.)
@@ -97,7 +100,7 @@ AUTH_PROFILES = {
     "homeid": (HOMEID_CLIENT_ID, HOMEID_REDIRECT_URI, HOMEID_SCOPES),
 }
 
-# EU "DaConnect" region — correct for Germany. Override via env if needed.
+# EU "DaConnect" region, correct for Germany. Override via env if needed.
 PLATFORM_REST_URL = os.environ.get("PHILIPS_PLATFORM_REST_URL", "prod.eu-da.iot.versuni.com")
 TENANT = os.environ.get("PHILIPS_TENANT", "da")
 MQTT_HOST = os.environ.get("PHILIPS_MQTT_HOST", "ats.prod.eu-da.iot.versuni.com")
@@ -108,7 +111,7 @@ KEEPALIVE = 30
 HOMEID_USER_AGENT = "HomeID/8.16.0 (com.philips.ka.oneka.app; build:8160001; Android 14)"
 HOMEID_X_USER_AGENT = "Android 14;8.16.0"
 
-# HomeID backend (APK BackendConfigKt) — the authoritative paired-appliance list
+# HomeID backend (APK BackendConfigKt): the authoritative paired-appliance list
 # (what the app shows). Used as a second discovery source + diagnostics.
 BACKEND_BASE = "https://www.backend.vbs.versuni.com"
 BACKEND_API_BASE = f"{BACKEND_BASE}/api"

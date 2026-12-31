@@ -1,4 +1,4 @@
-# Secrets / credentials — never commit
+# Secrets and credentials: never commit
 .env
 *.env
 !.env.example
@@ -14,9 +14,8 @@ scripts/.otp_vtoken
 # shareable artifact.
 captures/
 
-# RE tooling + artifacts — decompiled APK, Frida scripts, analysis DBs. Never
-# published: see README/disclaimer (extraction logic ships, the APK/its
-# contents never do).
+# Reverse engineering tools and results: decompiled APK, Frida scripts, analysis
+# databases. Never published, see the disclaimer in the README.
 apk/
 methodb/
 *.apk

@@ -1,13 +1,12 @@
 """Philips Air+ (gaoda / air-matters) standalone auth client.
 
-Reverse-engineered from com.philips.ph.homecare (Philips Air+ APK). Provides the
-full autonomous token chain Home Assistant needs, with no app/frida/refresh_token
-required for the periodic refresh — only the one-time ``user_id`` (from the
-email+OTP config flow, see ``oneid_login.py``) and the ``mSecret`` (extracted
-once from the user's own APK, see ``apk_extract.py``).
+Reverse-engineered from the Philips Air+ app (com.philips.ph.homecare). Two values
+are enough to get new tokens without the app: the ``user_id`` (from the email+OTP
+login, see ``oneid_login.py``) and the ``mSecret`` (extracted once from the user's
+own APK, see ``apk_extract.py``).
 
-    user_id + app_id + mSecret  (app_id static; mSecret per-user from APK;
-        |                        user_id per-user from email+OTP login)
+    user_id + app_id + mSecret  (app_id: constant; mSecret: from the APK;
+        |                        user_id: from the email+OTP login)
         v   signed POST enduser/v2/getToken/   -> 7-day enduser JWT
         |
         v   GET  enduser/deviceList/          (Authorization: jwt <JWT>)  -> devices
@@ -20,13 +19,11 @@ The signing is ``sha256_HMAC(sha256_HMAC(bodyParams, mSecret), username)`` where
 ``username = "PHILIPS:" + user_id``. Only getToken needs the Signature header;
 deviceList/mqttInfo use a plain ``Authorization: jwt <JWT>``.
 
-``app_id`` is a plain identifier (sent in the clear in every request body, same
-risk class as the Gigya API key) so it's hardcoded here. ``mSecret`` is the
-actual signing secret — it is never hardcoded or committed; it lives only in
-each user's config entry, extracted locally from their own APK.
+``app_id`` only identifies the app and is part of the getToken request body, so it
+is hardcoded here. ``mSecret`` is the actual signing secret. It is never part of
+this repository and only stored in the user's config entry.
 
-HTTP calls retry on the transient 503 the api.air.philips.com LB intermittently
-returns to urllib (the app's okhttp hides this with silent retries).
+api.air.philips.com sometimes answers with a temporary 503, so all calls retry.
 """
 from __future__ import annotations
 
@@ -37,7 +34,7 @@ import time
 import urllib.error
 import urllib.request
 
-APP_ID = "9fd505fa9c7111e9a1e3061302926720"      # od.a / app_id — identifier, not secret
+APP_ID = "9fd505fa9c7111e9a1e3061302926720"      # identifies the app, not a secret
 HOST = "https://www.api.air.philips.com/"
 UA = "okhttp/4.9.3"
 
@@ -69,7 +66,7 @@ def _signature(timestamp: str, username: str, msecret: str) -> str:
 
 
 def _request(url, method="GET", body_obj=None, headers=None, timeout=70, retries=5):
-    """HTTP request with retry on transient 503. Returns (status, text)."""
+    """HTTP request, retried on 503 and network errors. Returns (status, text)."""
     body = None
     if body_obj is not None:
         body = body_obj if isinstance(body_obj, (bytes, bytearray)) else json.dumps(
@@ -94,7 +91,7 @@ def _request(url, method="GET", body_obj=None, headers=None, timeout=70, retries
 
 
 def get_jwt(username: str, msecret: str) -> str:
-    """Step 1: signed getToken -> 7-day enduser JWT. Retries on transient 503/non-JSON."""
+    """Step 1: signed getToken -> 7-day enduser JWT. Retries on 503 and non-JSON replies."""
     for _ in range(8):
         ts = str(int(time.time()))
         sig = _signature(ts, username, msecret)
@@ -142,7 +139,7 @@ def get_mqtt_info(jwt: str, device_ids) -> dict:
     """Step 2: mqttInfo -> {device_id: {host, client_id, endpoint, path}}.
 
     The SigV4 WSS URL is single-use (one connection per URL) and valid 1h; the
-    client_id rotates per call. Retries on transient 503/non-JSON.
+    client_id changes with every call. Retries on 503, non-JSON replies and code 16002.
     """
     if isinstance(device_ids, str):
         device_ids = [device_ids]
@@ -163,9 +160,8 @@ def get_mqtt_info(jwt: str, device_ids) -> dict:
         meta = data.get("meta", {})
         if meta.get("code") == 0:
             return {mi["device_id"]: mi for mi in data["data"]["mqttinfos"]}
-        # 16002 "Not binding to the device" is intermittently returned even for
-        # correctly-bound devices (deviceList confirms the binding); it clears on
-        # retry, so treat it as transient like a 503 rather than a hard failure.
+        # 16002 "Not binding to the device" sometimes comes back even for devices
+        # that are bound (deviceList lists them). A retry clears it.
         if meta.get("code") == 16002:
             time.sleep(2.0)
             continue
@@ -187,10 +183,8 @@ def jwt_seconds_left(jwt: str) -> float:
 
 
 if __name__ == "__main__":
-    # ponytail: offline self-check for the hand-written crypto/encoding (the
-    # actually error-prone part of this module) — no network, no real
-    # credentials. get_jwt/get_device_list/get_mqtt_info need a live account
-    # and are proven end-to-end in the config flow instead.
+    # Offline self-check of the signature and URL encoding. The functions that
+    # call the cloud need a real account and are not covered here.
     assert _java_urlencode("a b") == "a+b"
     assert _java_urlencode("a.b-c_d*e") == "a.b-c_d*e"
     assert _java_urlencode("a@b") == "a%40b"

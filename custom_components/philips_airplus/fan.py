@@ -3,14 +3,13 @@
 Maps the verified D-code shadow state to a Home Assistant fan entity:
 
   on/off          D03102   power flag 0/1
-  speed 1/2/3     D0310D   fan level (also mirrored to D0310C for manual modes)
-  preset_mode     D0310C   17=sleep, 130=natural  (echoes -126; normalized &0xFF)
-  oscillate       D0320F   23040=on / 0=off
+  speed 1/2/3     D0310D   fan level (written to D0310C as well)
+  preset_mode     D0310C   17=sleep, 130=natural (reported as -126)
+  oscillate       D0320F   write 90=on / 0=off, reported as 23040 / 0
 
-Stufe 1/2/3 are exposed as **percentage** (speed_count=3); sleep/natural are
-**preset_modes** (HA rule: discrete presets separate from the continuous speed).
-Setting a percentage clears any preset (writes the level to both D0310D and
-D0310C); setting a preset writes D0310C only and powers on.
+Speeds 1/2/3 are a percentage in HA, sleep and natural are preset modes. Setting a
+percentage writes the level to D0310D and D0310C, which ends the preset. Setting a
+preset writes D0310C and turns the device on, but leaves D0310D alone.
 
 The list above is the CX3550. AC purifiers with D-codes select both speeds and
 presets through D0310C alone (D0310D is read-only there) and do not oscillate;
@@ -53,7 +52,7 @@ def _pct_to_level(pct: int) -> int:
 
 
 def _norm_mode(v) -> int | None:
-    """D0310C may echo as a signed byte (130 -> -126); normalize to unsigned."""
+    """D0310C can be reported as a signed byte (130 as -126); make it unsigned."""
     try:
         return int(v) & 0xFF
     except (TypeError, ValueError):

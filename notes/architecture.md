@@ -1,17 +1,21 @@
-# Architecture — Philips CX3550/01 → Home Assistant (Phase 0 / Gate 0)
+# Architecture: Philips CX3550/01 → Home Assistant (Phase 0 / Gate 0)
+
+> Development note from before the CX3550 was analysed. The expectation that it uses
+> the FUSION/NCP path turned out to be wrong, see `finding_fan_architecture.md` and
+> `auth_refresh.md`. Kept because it describes how the other integrations work.
 
 Status: **Gate 0 passed** (architecture understood from source). Written from a full read of both
 candidate integrations. Nothing here is guessed; every claim cites the source file it came from.
-The CX3550/01 itself has **not** been contacted yet — the device-specific property keys are still
+The CX3550/01 itself has **not** been contacted yet, the device-specific property keys are still
 unknown and are the goal of Phase 1–2.
 
 Repos read (shallow-cloned into `vendor/`):
-- `renaudallard/homeassistant_philips_homeid` (domain `philips_homeid`) — **primary**
-- `ShorMeneses/philips-airplus-homeassistant` (domain `philips_airplus`) — **secondary / likely better fit**
+- `renaudallard/homeassistant_philips_homeid` (domain `philips_homeid`): **primary**
+- `ShorMeneses/philips-airplus-homeassistant` (domain `philips_airplus`): **secondary / likely better fit**
 
 ---
 
-## TL;DR — what changed vs. the original brief
+## Summary: what changed vs. the original brief
 
 1. **No browser, no OAuth redirect, no rooted phone needed for auth.** Both integrations log in with
    **email + a one-time code (OTP)** sent to the Philips account email, then complete a *pure-HTTP*
@@ -22,7 +26,7 @@ Repos read (shallow-cloned into `vendor/`):
    cloud-only (the brief confirms this), which means it is a **FUSION** device and uses the OIDC
    token directly. **Phase 4 (MITM/Frida) is very likely unnecessary** and should stay a last resort.
 3. **The AWS device shadow is only half the data.** For Air+ class devices the meaningful properties
-   do **not** live in `shadow/reported` — they come over an **NCP port channel** (`Status` port) on a
+   do **not** live in `shadow/reported`, they come over an **NCP port channel** (`Status` port) on a
    separate MQTT topic. The dump tool must capture *both* and must **poll `getPort` periodically**,
    because NCP pushes only carry changed fields.
 4. **Two property-encoding dialects exist** for Philips Air FUSION devices. Which one the fan uses is
@@ -65,7 +69,7 @@ Tokens we carry forward: **`access_token`** (Bearer for IoT REST + MQTT), **`id_
 
 ## 2. Device discovery + FUSION detection
 
-IoT REST base (EU "DaConnect" region — correct for Germany):
+IoT REST base (EU "DaConnect" region, correct for Germany):
 `https://prod.eu-da.iot.versuni.com/api/da` (`cloud_api.py:52`, `philips_airplus/const.py:8`).
 
 - **Device list:** `GET .../user/self/device` (Bearer access_token) → array of
@@ -98,9 +102,9 @@ Source: `philips_homeid/mqtt_api.py`, corroborated by `philips_airplus/mqtt_clie
 | Library | **`paho-mqtt`** (Python). `philips_homeid` uses CallbackAPIVersion **VERSION2**; `philips_airplus` uses MQTTv311 + v1 callbacks. Either works. |
 | Broker | `ats.prod.eu-da.iot.versuni.com` |
 | Transport / port | **WebSocket Secure, port 443**, WS path **`/mqtt`** |
-| TLS | `tls_set(CERT_REQUIRED)` (`mqtt_api.py:305`). Port 8883 (mTLS) is *not* usable — no client certs. |
+| TLS | `tls_set(CERT_REQUIRED)` (`mqtt_api.py:305`). Port 8883 (mTLS) is *not* usable, no client certs. |
 | Auth | **AWS IoT Custom Authorizer** via WS upgrade headers (no mTLS, no SigV4) |
-| client_id | **`{userId}_{uuid4}`** (`mqtt_api.py:288`). `userId` from `get-id` (see below). The IoT policy reportedly rejects CONNECT *silently* if the prefix isn't the userId (`__init__.py:114`). `philips_airplus` instead uses `ha-{device_id}` / a fixed id — treat as fallback only. |
+| client_id | **`{userId}_{uuid4}`** (`mqtt_api.py:288`). `userId` from `get-id` (see below). The IoT policy reportedly rejects CONNECT *silently* if the prefix isn't the userId (`__init__.py:114`). `philips_airplus` instead uses `ha-{device_id}` / a fixed id, treat as fallback only. |
 
 WS upgrade headers (`mqtt_api.py:311`, `philips_airplus/mqtt_client.py:93`):
 ```
@@ -159,7 +163,7 @@ the **`Control`** port; filters via `filtRd`/`filtWr` (`philips_airplus/models.y
 `philips_airplus/const.py:55`).
 
 > **Key consequence for capture:** `ShorMeneses` subscribes *only* to `from_ncp` and never reads the
-> shadow for state — all fan/mode/sensor data for AC0650/AC0651 arrives as `getPort Status` responses
+> shadow for state: all fan/mode/sensor data for AC0650/AC0651 arrives as `getPort Status` responses
 > on `from_ncp`. So the dump must drive `getAllPorts` → `getPort` and **re-poll `getPort` on each
 > discovered read port on a timer** (NCP pushes are partial/changed-fields-only per
 > `mqtt_api.py:795`). Polling gives a full snapshot per sweep step → clean diffs.
@@ -168,13 +172,13 @@ the **`Control`** port; filters via `filtRd`/`filtWr` (`philips_airplus/models.y
 
 ## 5. Where raw properties flow (the logging tap)
 
-- `philips_homeid/mqtt_api.py:658` `_on_message()` — **every** inbound frame; line 671 already
+- `philips_homeid/mqtt_api.py:658` `_on_message()`: **every** inbound frame; line 671 already
   `_LOGGER.debug("MQTT message on %s: %s", topic, payload)`. This is the canonical tap point.
   - `_handle_shadow()` (`:685`) parses `state.reported`.
   - `_handle_ncp_response()` (`:717`) parses `data.portName` + `data.properties`; note it **renames**
-    NCP keys via `_NCP_PROPERTY_MAP`/`_VENUS_KEY_MAP` — for capture we want the **raw** keys, so the
+    NCP keys via `_NCP_PROPERTY_MAP`/`_VENUS_KEY_MAP`. For capture we want the **raw** keys, so the
     standalone dump logs the payload *before* any mapping.
-- `philips_airplus/mqtt_client.py:125` `_on_message()` — same idea; also handles the AWS quirk where
+- `philips_airplus/mqtt_client.py:125` `_on_message()`: same idea; also handles the AWS quirk where
   **multiple JSON objects are concatenated in one WS frame** (uses `JSONDecoder.raw_decode` in a loop).
   The dump tool replicates this so no frame is dropped.
 
@@ -185,11 +189,11 @@ log noise.
 
 ---
 
-## 6. Property-encoding dialects — the central unknown
+## 6. Property-encoding dialects: the central unknown
 
 Two confirmed-in-the-wild schemes for Philips Air FUSION `Status`/`Control` ports:
 
-**Dialect A — hex "DI" codes (ShorMeneses, AC0650/AC0651/AC1715, cloud-only):** `philips_airplus/models.yaml`
+**Dialect A: hex "DI" codes (ShorMeneses, AC0650/AC0651/AC1715, cloud-only):** `philips_airplus/models.yaml`
 | meaning | key | notes |
 |---|---|---|
 | mode / fan_speed (setpoint) | `D0310C` | integer-coded modes: Auto 0/1, Medium 1, Fast 2, Sleep 17, Turbo 18 |
@@ -200,16 +204,16 @@ Two confirmed-in-the-wild schemes for Philips Air FUSION `Status`/`Control` port
 | filter clean nominal/remaining | `D05207` / `D0520D` | |
 | model CTN | `ctn` | |
 
-**Dialect B — friendly keys (renaudallard fan.py, the classic py-air-control/CoAP vocabulary):**
+**Dialect B: friendly keys (renaudallard fan.py, the classic py-air-control/CoAP vocabulary):**
 `om` (fan speed), `mode` (A/M/S/T/AG/B/N), `pwr`, `cl` (child lock), `pm25`, `iaql`, `rh`, `temp`.
 These appear in `coordinator.py` FUSION command paths (`status`+`om`/`mode`/`cl`) **and** in
 `fan.py`, but renaudallard's fan entity is gated to `air_purifier` + local connectivity and **no
-purifier is listed as a tested FUSION device** — so Dialect B is most likely its *local-HTTP*
+purifier is listed as a tested FUSION device**, so Dialect B is most likely its *local-HTTP*
 vocabulary, not what a cloud fan emits.
 
 **Hypothesis for CX3550/01:** as a cloud-only device it most likely speaks **Dialect A (`Dxxxxx` on a
-`Status` port)**, like its AC0650/AC0651 siblings. But the fan adds functions purifiers don't have —
-**oscillation** and a **timer** — whose `Dxxxxx` codes are unknown and must come from the sweep. The
+`Status` port)**, like its AC0650/AC0651 siblings. But the fan adds functions purifiers don't have
+(**oscillation** and a **timer**), whose `Dxxxxx` codes are unknown and must come from the sweep. The
 sweep+diff (Phase 2) is what settles dialect *and* the oscillation/timer keys.
 
 ---
@@ -239,7 +243,7 @@ sweep+diff (Phase 2) is what settles dialect *and* the oscillation/timer keys.
   buttons:  [ ... ]
 ```
 Entities are built generically from this map (`fan.py`/`sensor.py`/`switch.py` read the keys via the
-model config). **Gaps for a fan:** the current schema models purifier concepts only — it has **no
+model config). **Gaps for a fan:** the current schema models purifier concepts only, it has **no
 oscillation switch convention and no timer/number** beyond filter resets. Supporting oscillation +
 timer on Route B will need a small schema/code extension (a `switches:` entry can likely cover
 oscillation if it's a boolean Control prop; the timer likely needs a new `number`/duration concept).
@@ -263,7 +267,7 @@ Both share auth + transport, so the Phase 1 dump tool is route-agnostic and serv
 ## 9. Open items to confirm at runtime (Phase 1)
 
 1. Device-list `ctn` reads `CX3550/01`; appliance has **`externalDeviceId` and no clientId/secret**
-   ⇒ confirms FUSION. (If it *has* local creds, revisit — local control might be possible.)
+   ⇒ confirms FUSION. (If it *has* local creds, revisit: local control might be possible.)
 2. MQTT CONNECT succeeds with `client_id = {userId}_{uuid}` and the Custom Authorizer headers.
 3. `getAllPorts` returns the fan's actual port names (expect `Status`/`Control`; could differ).
 4. Whether real state is in `from_ncp` `Status` (expected) or in `shadow/reported` (fallback).

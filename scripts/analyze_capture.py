@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-analyze_capture.py — Turn a raw_shadow.jsonl capture into a property-change report.
+analyze_capture.py: turn a raw_shadow.jsonl capture into a property-change report.
 
 Reads the append-only capture written by shadow_dump.py and, per channel
 (namespace = "shadow" or "ncp:<Port>"), builds a timeline for every property

@@ -2,21 +2,21 @@
   "config": {
     "step": {
       "user": {
-        "title": "Philips Air+ — APK",
-        "description": "Dieser Lüfter funktioniert nur über Philips' clientseitig signierte Cloud-API, die einen kleinen Signierwert (`mSecret`) braucht, der ausschließlich in der Philips-Air+-App selbst steckt — Philips gibt ihn auf keinem anderen Weg heraus. Er wird lokal aus deiner eigenen APK extrahiert, verlässt diese Home-Assistant-Instanz nie und wird nirgendwo veröffentlicht.\n\nBesorge die APK für `com.philips.ph.homecare` (\"Philips Air+\") — sie vom eigenen Handy per `adb pull` zu ziehen ist die vertrauenswürdigste Quelle. Ein Direktlink zum Download steht im README des Repositories, falls du lieber einen Mirror nutzt. Dann die Datei unten hochladen.",
+        "title": "Philips Air+: APK",
+        "description": "Philips-Air+-Geräte werden über die Philips-Cloud gesteuert. Dafür ist ein kleiner Signierwert (`mSecret`) nötig, der nur in der Philips-Air+-App steckt. Die Integration liest ihn aus deiner eigenen Kopie der App (APK) und speichert ihn nur in dieser Home-Assistant-Instanz.\n\nDu brauchst die APK von `com.philips.ph.homecare` (\"Philips Air+\"). Am vertrauenswürdigsten ist das eigene Android-Handy, per `adb pull`. Einen Download-Link findest du auch im README dieser Integration. Mit einem iPhone geht es genauso. Lade die Datei unten hoch.",
         "data": {
           "apk_file": "Philips-Air+-APK-Datei (.apk / .apkm / .xapk)"
         }
       },
       "email": {
-        "title": "Philips Air+ — E-Mail",
-        "description": "APK akzeptiert. Gib deine Philips-Konto-E-Mail ein — du bekommst einen einmaligen Code zugeschickt.",
+        "title": "Philips Air+: E-Mail",
+        "description": "APK akzeptiert. Gib die E-Mail-Adresse deines Philips-Kontos ein. Du bekommst einen einmaligen Code zugeschickt.",
         "data": {
           "email": "E-Mail-Adresse"
         }
       },
       "otp": {
-        "title": "Philips Air+ — Code",
+        "title": "Philips Air+: Code",
         "description": "Gib den 6-stelligen Code ein, der an {email} geschickt wurde.",
         "data": {
           "code": "Bestätigungscode"
@@ -27,7 +27,7 @@
       "extract_failed": "Der Signierwert wurde in der Datei nicht gefunden. Stelle sicher, dass es die Philips-Air+- / Philips-HomeCare-APK ist, oder probiere die Basis-APK vom eigenen Gerät statt eines Split-/Config-only-Downloads.",
       "otp_request_failed": "Der Bestätigungscode konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und versuche es erneut.",
       "otp_verify_failed": "Code-Prüfung fehlgeschlagen. Prüfe den Code und versuche es erneut (Codes laufen schnell ab).",
-      "auth_failed": "Authentifizierung gegen die Philips-Cloud fehlgeschlagen. Die APK-Variante passt evtl. nicht zur Region deines Kontos — probiere eine andere APK.",
+      "auth_failed": "Anmeldung bei der Philips-Cloud fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut, oder nimm eine APK aus einer anderen Quelle.",
       "no_devices": "Keine Philips-Air+-Geräte für dieses Konto gefunden.",
       "unknown": "Unbekannter Fehler."
     },

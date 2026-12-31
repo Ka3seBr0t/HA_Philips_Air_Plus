@@ -1,13 +1,10 @@
-"""DataUpdateCoordinator for one Philips Air+ fan (push primary, reconcile poll).
+"""DataUpdateCoordinator for one Philips Air+ device.
 
-The device pushes shadow deltas over the persistent MQTT connection; the
-DeviceConnection feeds ``reported`` here from the paho thread via
-``threadsafe_set_data``. Entities are ``CoordinatorEntity`` with
-``should_poll=False`` and read ``coordinator.data``.
+DeviceConnection receives the shadow state over MQTT and passes ``reported`` to
+``threadsafe_set_data``. Entities read ``coordinator.data``.
 
-A periodic ``update_interval`` republishes ``shadow/get`` so device-side
-changes (physical buttons on the unit, or a push missed while reconnecting)
-surface in HA — the push path is primary, the poll is a reconcile safety net.
+Most changes arrive as a push. Changes made on the device itself are not pushed
+reliably, so the state is also requested every ``REFRESH_INTERVAL`` seconds.
 """
 from __future__ import annotations
 
@@ -31,7 +28,7 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name=f"philips_airplus_{device_id}",
-            update_interval=timedelta(seconds=REFRESH_INTERVAL),  # reconcile poll (push is primary)
+            update_interval=timedelta(seconds=REFRESH_INTERVAL),  # on top of the pushes
         )
         self.device_id = device_id
         self.device_info = device_info  # deviceList device_info dict (name, mac, modelid, ...)
@@ -40,8 +37,8 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
         self.data: dict = {}
 
     async def _async_update_data(self) -> dict:
-        """Reconcile: ask the shadow for its current reported state. The reply lands
-        async on /get/accepted via threadsafe_set_data; return what's cached now."""
+        """Request the current state. The reply arrives later through
+        ``threadsafe_set_data``, so return the data we already have."""
         if self.connected:
             self.connection.request_shadow_get()
         return self.data
@@ -50,14 +47,11 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
     def device_available(self) -> bool:
         """Whether entities should show as available.
 
-        ``connected`` only means our own MQTT socket reached the AWS IoT
-        broker — that succeeds even when the physical fan itself is offline
-        (WiFi down, unplugged). Once a shadow read has arrived, defer to its
-        ``ConnectType`` field (the device's own reported connectivity,
-        confirmed maintained server-side — it's the same signal the Philips
-        app shows "not available" from). Before the first read, fall back to
-        the socket state so entities don't flicker unavailable while it
-        arrives (typically under a second after connect).
+        ``connected`` only means that we reached the AWS IoT broker, which also
+        works while the device itself is offline (unplugged, no WiFi). The
+        shadow's ``ConnectType`` tells whether the device is online. Until the
+        first state arrives, the entities follow the broker connection, so they
+        do not briefly turn unavailable.
         """
         if not self.connected:
             return False
@@ -65,7 +59,7 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
             return True
         return self.data.get(D_CONNECT_TYPE) == "Online"
 
-    # ---- push entry point (called from the HA loop by DeviceConnection) ----
+    # ---- new state (called by DeviceConnection on the HA loop) ----
     def threadsafe_set_data(self, reported: dict) -> None:
         """Set the latest reported state and notify entities. Runs on the HA loop."""
         reported = reported or {}
@@ -82,9 +76,9 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
         self.last_update_success = True
         self.async_update_listeners()
 
-    # ---- connection state (called from the paho thread) ----
+    # ---- connection state (called from the paho thread and the HA loop) ----
     def set_connection_state(self, connected: bool, error: str | None = None) -> None:
-        """Update availability. Threadsafe — called from the paho network thread."""
+        """Update availability. Thread-safe, also called from the paho network thread."""
         self.hass.loop.call_soon_threadsafe(self._set_connection_state, connected, error)
 
     def _set_connection_state(self, connected: bool, error: str | None) -> None:

@@ -22,8 +22,8 @@ internet connection. The CX3550 has no local API at all.
 
 ## Disclaimer
 
-*Unofficial, not affiliated with Philips/Versuni. Trademarks are used only
-descriptively to identify compatible devices. This integration performs
+*Unofficial, not affiliated with Philips/Versuni. Trademarks are used only to
+identify compatible devices. This integration performs
 reverse engineering solely for interoperability with your own device (EU
 UrhG §§69e, 69g; Directive 2009/24/EC Art. 6 & 8; GeschGehG §3). No app
 constants, no decompiled APK, and no personal data are published or
@@ -33,16 +33,14 @@ acquired copy of the app.* This is **not legal advice**.
 ## Why you need to provide an APK
 
 The Philips Air+ cloud requires a client-side HMAC signing value
-(`mSecret`) that Philips embeds only inside their own app — there is no API,
-config endpoint, or account flow that hands it out. The only way to get it is
-to extract it from a copy of the app you're entitled to use, the same way any
-interoperability tool would.
+(`mSecret`) that is only contained in the Philips app. We know of no other way to
+get it.
 
-This repo therefore **never ships that value**. Instead, the integration
-extracts it locally from an APK **you** provide, during setup, and stores it
-only in your own Home Assistant instance. Nothing is uploaded anywhere.
-See [`custom_components/philips_airplus/apk_extract.py`](custom_components/philips_airplus/apk_extract.py)
-for the (tiny, dependency-free) extraction logic.
+This repository **does not contain that value**. During setup you upload a copy of
+the app (APK) to your own Home Assistant. The integration reads the value from it
+and stores it only there. Neither the APK nor the value is sent anywhere else. The
+code for this is short:
+[`apk_extract.py`](custom_components/philips_airplus/apk_extract.py).
 
 ## Setup
 
@@ -56,18 +54,15 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
 
 **Settings → Devices & Services → Add integration → "Philips Air+"**, then:
 
-1. **Upload the Philips Air+ APK** (`com.philips.ph.homecare`). Any of these
-   work — the signing value is the same across app versions/regions:
-   - **Cleanest / most trustworthy:** pull it from your own phone —
-     `adb shell pm path com.philips.ph.homecare` then `adb pull <path>`.
-   - **Convenience:** download it from
-     [APKMirror, version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/)
-     (June 2026) in your browser. If that link 404s by the time you read
-     this, Philips has shipped a newer version — use the
-     [app overview page](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/)
-     instead, which always lists whatever is current. The integration only
-     reads text strings out of the file — it never executes it — but your
-     own device is still the most trustworthy source.
+1. **Upload the Philips Air+ APK** (`com.philips.ph.homecare`). There are two ways
+   to get it:
+   - **From your own Android phone** (most trustworthy):
+     `adb shell pm path com.philips.ph.homecare`, then `adb pull <path>`.
+   - **As a download** (easier):
+     [APKMirror, version 3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/).
+     If that link no longer works, pick a version on the
+     [overview page](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/).
+     The integration only searches the file for the signing value and never runs it.
    - **iPhone users:** the APK is only a file you upload once. No Android
      device is needed: download it in a browser on any computer, and keep
      using the iOS app with the same Philips account.
@@ -75,8 +70,7 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
 3. **Enter the code.** The integration signs in, discovers your bound
    devices, and creates the entry.
 
-That's it — no password, no manual IDs, nothing to look up in traffic
-captures.
+You do not need a password or any device ids.
 
 ## What it gives you (CX3550)
 
@@ -148,7 +142,7 @@ preset into an extra switch tile in Apple Home. Keeping the fan to `auto` +
 speed and putting the auto program in a select keeps Apple Home clean.
 
 **Filter log:** the device's own filter counters are often reset without an
-actual filter change (the unit nags until you do). Press the matching
+actual filter change, just to get rid of the reminder. Press the matching
 *filter changed* button when you really swap/clean a filter; the integration
 stores the date locally (`.storage`) and shows how long the current filter has
 been in use and your average replacement interval.
@@ -185,32 +179,34 @@ step 4, use the buttons on the device instead.
 
 ## Troubleshooting
 
-- **"Could not find the signing value in that file"** — make sure you
+- **"Could not find the signing value in that file"**: make sure you
   uploaded the Philips Air+ / Philips HomeCare APK itself, not a
   language/density-only split. The base APK (or a `.apkm`/`.xapk` bundle
   containing it) is what's needed.
-- **"Authentication failed against the Philips cloud"** — rare, but some APK
-  variant/region builds may differ. Try a different source for the APK (e.g.
-  your own device via `adb pull` instead of a mirror site).
-- **Close the Philips phone app while Home Assistant is connected.** If both
-  hold a connection with the same client identity, AWS IoT disconnects one
-  (`rc 128`); HA backs off and reconnects, but the app will keep fighting it.
-- Auth failures during normal operation (e.g. account changes) trigger a
-  reauth flow automatically — re-enter your email/code in the UI.
+- **"Could not sign in to the Philips cloud"**: check the internet connection of
+  Home Assistant first and try again. If it still fails, use an APK from a
+  different source.
+- **The device keeps going unavailable for a moment:** close the Philips phone app.
+  The app and Home Assistant can disconnect each other. Home Assistant reconnects
+  by itself.
+- **Home Assistant asks you to sign in again:** this happens when signing in to the
+  Philips cloud fails while the integration starts. A missing internet connection
+  can cause it too. In that case, reload the integration once you are online.
+  Otherwise enter your email and the new code.
 
 ## Repository layout
 
 ```
 custom_components/philips_airplus/   the integration (what HACS installs)
 examples/                            example dashboard
-notes/                               sanitized RE process notes (no secrets/personal data)
+notes/                               development notes (no secrets or personal data)
 scripts/                             development helpers, not needed for normal use
 tests/                               automated tests
 ```
 
-Decompiled APK contents, RE tooling, and raw network captures used during
-development are gitignored and never part of this repository's history.
+The decompiled app, reverse engineering tools and network captures used during
+development are not part of this repository.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

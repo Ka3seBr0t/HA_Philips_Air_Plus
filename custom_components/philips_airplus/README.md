@@ -48,44 +48,38 @@ Home Assistant.
 **Settings → Devices & Services → Add integration → "Philips Air+"**, then:
 
 1. **Upload the Philips Air+ APK** (`com.philips.ph.homecare`). The
-   integration extracts the gaoda signing value (`mSecret`) from it locally —
-   see [`apk_extract.py`](apk_extract.py) — and never stores or transmits the
-   APK itself. Any source works (own device via `adb pull`, or
-   [APKMirror, v3.19.0](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/philips-air-3-19-0-release/) —
-   [app overview](https://www.apkmirror.com/apk/versuni-netherlands-b-v/philips-air/)
-   if that's since gone stale); the signing value is identical across app
-   versions/regions. See the repo root [README](../../README.md) for details
-   on why this step exists at all.
-2. **Enter your Philips account email** — triggers an emailed 6-digit code.
+   integration reads the gaoda signing value (`mSecret`) from it (see
+   [`apk_extract.py`](apk_extract.py)) and does not keep the APK. Where to get the
+   APK and why it is needed is explained in the
+   [main README](../../README.md#why-you-need-to-provide-an-apk).
+2. **Enter your Philips account email.** You receive a 6-digit code.
 3. **Enter the code.** The integration derives your account's gaoda
    `user_id` from the login response (see
    [`oneid_login.py`](oneid_login.py)), signs in (signed `getToken` → 7-day
    JWT), discovers your bound devices (`deviceList`), and creates the entry.
    All devices of the account appear.
 
-No password, no manual IDs, no traffic interception needed. If your account
-ever needs re-authenticating, the integration reuses the stored signing value
-and only asks for a fresh email code.
+You do not need a password or any device ids.
 
 ## How it works
 
-- `iot_class: cloud_push` — one persistent MQTT-over-WSS connection **per device**.
+- `iot_class: cloud_push`: one persistent MQTT-over-WSS connection **per device**.
   The device pushes shadow deltas. Changes made on the device itself are not
   always pushed, so the state is also requested every 30 s.
-- Each (re)connect re-fetches `mqttInfo` because the SigV4 WSS URL is
-  **single-use** (1h validity) and the `client_id` rotates.
+- Each (re)connect fetches `mqttInfo` again, because the signed WSS URL works for
+  **one connection only** (within 1 h) and the `client_id` changes every time.
 - Commands publish a `desired` patch to `$aws/things/<id>/shadow/update`; the
   device echoes `reported`, which updates the entity state.
 - paho network thread ↔ HA asyncio loop bridged via `call_soon_threadsafe`.
-- Reconnect uses exponential backoff (2→300 s).
+- After a lost connection it retries, first after 2 s, later up to every 300 s.
 
 ## Notes / gotchas
 
-- **Close the Philips phone app while HA is connected.** If both hold a
-  connection with the same client identity, AWS IoT disconnects one (rc 128);
-  the integration backs off and reconnects, but the app will keep fighting it.
-- The 7-day JWT is refreshed automatically when <1 day remains; no interaction.
-- If auth ever fails (e.g. account revoked), the integration raises a reauth
-  flow — you'll only be asked for a fresh email code (the stored signing
-  value is reused; only very old entries from before v0.2.0 also need the
-  APK step again).
+- **Close the Philips phone app while HA is connected.** The two can disconnect
+  each other.
+- The JWT is valid for 7 days. A new one is fetched on the next connect once less
+  than a day is left.
+- If signing in fails while the integration starts, HA asks you to sign in again.
+  You only need a new email code, the signing value is still stored. Only entries
+  from before v0.2.0 also need the APK. A missing internet connection at startup
+  can trigger this too, then reloading the integration is enough.

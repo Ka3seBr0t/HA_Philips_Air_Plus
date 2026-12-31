@@ -1,8 +1,8 @@
 """Pure helpers to diff two shadow ``reported`` snapshots (no Home Assistant import).
 
-Used by the coordinator to log every D-code change at debug level. This makes
-reverse-engineering a new model a matter of: enable debug logging, step through
-every function in the Philips app once, download the log.
+The coordinator uses them to log every D-code change at debug level, which shows
+which code belongs to which function on a new model. The README explains how users
+record such a log.
 """
 from __future__ import annotations
 

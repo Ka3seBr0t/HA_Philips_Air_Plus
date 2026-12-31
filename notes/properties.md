@@ -1,4 +1,8 @@
-# CX3550/01 — Property-Map (Phase 2, Stand 2026-06-27)
+# CX3550/01: Property-Map (Phase 2, Stand 2026-06-27)
+
+> Entwicklungsnotiz. Maßgeblich ist §3e bis §3g. Frühere Abschnitte zeigen den
+> damaligen Kenntnisstand und sind teilweise überholt. Mit "Fan1" und "Fan2" sind
+> die beiden Testgeräte gemeint.
 
 Quelle: **echter, vom AWS-IoT-Broker gelesener Shadow** (Mitschnitt der
 `$aws/things/<id>/shadow/get/accepted`-MQTT-Nachricht für einen der beiden Lüfter,
@@ -27,7 +31,7 @@ air-matters refresh_token → `enduser/v2/getToken/` → JWT →
 **OFFEN für standalone HA:** die air-matters **Request-Signierung**
 (ClientKey/ApiKey, Fehlerstring „Cannot construct an Api with a null ClientKey")
 für `getToken`/`deviceList`/`mqttInfo`. Ohne die kann HA sich die 1h-URL nicht
-selbst holen — siehe `notes/auth_refresh.md`.
+selbst holen. Inzwischen gelöst, siehe `notes/auth_refresh.md`.
 
 ## 2. Echte `reported`-Payload (CX3550/01, „Fan1", 2026-06-27)
 
@@ -78,32 +82,32 @@ selbst holen — siehe `notes/auth_refresh.md`.
 | `WifiVersion` | WiFi-FW-Version | `"AWS_Philips_AIR_Combo@86"` | String |
 | `ProductId` | Produkt-ID | `b3d240e5…` | = `product_id` aus deviceList |
 
-### Offen (Wert bekannt, Bedeutung unklar — der Funktions-Sweep muss sie klären)
+### Offen (Wert bekannt, Bedeutung unklar, durch den Funktions-Sweep zu klären)
 
 Diese Codes hat ein einzelner Shadow-Read geliefert, aber ihre Semantik ist
-**nicht** aus einem Read ableitbar — nur indem man am Lüfter jede Funktion
+**nicht** aus einem Read ableitbar, sondern nur, indem man am Lüfter jede Funktion
 ändert und zuschaut, welcher Code sich ändert (der Sweep, der 2026-06-27 am
 429-Rate-Limit scheiterte):
 
 | D-Code | Wert (Fan1) | Verdachts-Bedeutung (zu verifizieren) |
 |---|---|---|
-| `D01102` | `2` | ? (D01xx = Gerätemeta-Bereich) — nicht nutzersteuerbar |
-| `D01107` | `0` | ? — nicht nutzersteuerbar |
-| `D01108` | `3` | ? — nicht nutzersteuerbar |
-| `D01109` | `3` | ? — nicht nutzersteuerbar |
-| `D0110A` | `0` | ? — nicht nutzersteuerbar |
-| `D0110B` | `1` | ? — nicht nutzersteuerbar |
-| `D0110F` | `3` | ? — nicht nutzersteuerbar |
-| `D01213` | `0` | ? — nicht nutzersteuerbar |
-| `D0310A` | `1` | ? — durch keine User-Aktion bewegt (Konfig/Feature-Flag) |
+| `D01102` | `2` | ? (D01xx = Gerätemeta-Bereich), nicht nutzersteuerbar |
+| `D01107` | `0` | ?, nicht nutzersteuerbar |
+| `D01108` | `3` | ?, nicht nutzersteuerbar |
+| `D01109` | `3` | ?, nicht nutzersteuerbar |
+| `D0110A` | `0` | ?, nicht nutzersteuerbar |
+| `D0110B` | `1` | ?, nicht nutzersteuerbar |
+| `D0110F` | `3` | ?, nicht nutzersteuerbar |
+| `D01213` | `0` | ?, nicht nutzersteuerbar |
+| `D0310A` | `1` | ?, durch keine User-Aktion bewegt (Konfig/Feature-Flag) |
 | `D03105` | `0`/`100` | **transienter Ack/Dirty-Flag** (kippt bei jeder Änderung, kein Property) |
-| `D0313B` | `20` | konstant — durch nichts bewegt (Konfig/Hardware-Flag) |
+| `D0313B` | `20` | konstant, durch nichts bewegt (Konfig/Hardware-Flag) |
 
 > **Geklärt via Live-Sweep (siehe 3b/3c/3d):** `D0310C`=Modus/Speed-Preset
 > (1/2/3/17/130), `D0310D`=Lüfterstufe (0–3), `D03102`=Power-Flag (0/1),
 > `D0320F`=Oszillation (0/23040), `D03110`=Timer aktiv (0/2),
 > `D03211`=Timer-Minuten (Countdown), `D03130`=Piepton (0/100).
-> `D0313B=20` war die ursprüngliche Timer-Vermutung — falsch; konstanter Wert.
+> `D0313B=20` war die ursprüngliche Timer-Vermutung. Sie war falsch, der Wert ist konstant.
 
 > CX3550 = Series-3000 Standventilator, **kein** Luftreiniger → erwartet: keine
 > PM2.5/Filter-Codes (D03221/D0540x fehlen korrekterweise). Typische Fan-Funktionen
@@ -113,7 +117,7 @@ Diese Codes hat ein einzelner Shadow-Read geliefert, aber ihre Semantik ist
 
 Erfolgreicher Connect (CONNACK 0) mit `client_id` aus `mqttInfo` (`b16b2dff…`),
 frischer pre-signed URL (`X-Amz-Date=20260627T131831Z`). Das Gerät pusht
-`shadow/update/accepted` (mit `desired:null`) bei jeder eigenen Änderung — eine
+`shadow/update/accepted` (mit `desired:null`) bei jeder eigenen Änderung. Eine
 manuelle Speed-Änderung 2→3 lieferte:
 
 | D-Code | vorher | nachher | Schluss |
@@ -125,7 +129,7 @@ manuelle Speed-Änderung 2→3 lieferte:
 
 → `D0310C` und `D0310D` ändern sich **gemeinsam** mit der Stufe. Für HA heißt das:
 beide Codes spiegeln die aktuelle Fan-Stufe; ein Schreibbefehl geht vermutlich auf
-einen der beiden (oder via NCP `to_ncp`-Topic — Control noch ungeklärt, siehe 4.).
+einen der beiden (oder via NCP `to_ncp`-Topic, Control noch ungeklärt, siehe 4.).
 
 ### 3c. Natur-Modus & Timer/Oszillation geklärt (Live-Sweep 2026-06-27, ~15:30)
 
@@ -140,9 +144,9 @@ User-Korrelation: Lüfter an, **Modus Natur**, **Sweep an**, **Timer an**. Aktue
 | **Timer** an | `D03110` | `2` | Timer-aktiv-Flag: 0=aus, 2=an |
 | Timer-Rest | `D03211` | `59` | Minuten-Countdown (60→59 beobachtet) |
 
-**`D0310C = -126` ist KEIN Glitch** — es ist der fehlende Modus-Code. `-126`
+**`D0310C = -126` ist kein Fehler**, sondern der fehlende Modus-Code. `-126`
 als **signed int8 = `130` (`0x82`)**. Die AC0650-Referenz kannte Auto=1, Sleep=17,
-Turbo=18 — **Achtung: CX3550 hat KEIN Turbo** (nur Stufe 1/2/3, Natürlich,
+Turbo=18. **Achtung: CX3550 hat KEIN Turbo** (nur Stufe 1/2/3, Natürlich,
 Schlafen). Turbo=18 gilt für andere Geräte, für CX3550 entfällt er. Damit ist
 die komplette Modus-Tabelle geklärt:
 
@@ -171,12 +175,12 @@ je Aktion Ground-Truth vom User + Shadow-Auslese verglichen.
 | Stufe **3** | `D0310C`/`D0310D` | 17/1 → 3/3 | ✅ manuelle Stufe: beide Codes identisch |
 | **Natürliche Brise** | `D0310C` | 3 → -126 (130) | ✅ Natur=130 re-bestätigt |
 | Piepton **AUS** (User hört: kein Piep) | `D03130` | 100 → 0 | ✅ **`D03130` = Piepton** (0=aus) |
-| Piepton **AN** (User hört: Piep) | `D03130` | 0 → 100 | ✅ Piepton 100=an — Roundtrip 0→100→0 |
+| Piepton **AN** (User hört: Piep) | `D03130` | 0 → 100 | ✅ Piepton 100=an, Roundtrip 0→100→0 |
 
 **Neu geklärt in dieser Runde:** `D03102` (Power-Flag 0/1), `D03130` (Piepton 0/100).
 Beide Roundtrips sauber (an→aus→an).
 
-**Verbleibend offen (HA-irrelevant):** `D0310A=1`, `D0313B=20` — durch **keine**
+**Verbleibend offen (HA-irrelevant):** `D0310A=1`, `D0313B=20` wurden durch **keine**
 User-Aktion bewegt (Power, alle Modi, Oszillation, Timer, Piepton). Vermutlich
 interne Konfig-/Hardware-Flags, nicht nutzersteuerbar. `D03105` (0/100) ist ein
 **transienter Ack/Dirty-Flag** (kippt bei jeder beliebigen Änderung, kein Property).
@@ -196,7 +200,7 @@ read-only.
 | `oscillate` | `D0320F` | **SCHREIB 90 = an, 0 = aus**; gelesen 23040 = an | ✅ verifiziert (siehe 3f) |
 | `switch` Piepton | `D03130` | 100=an, 0=aus | ✅ Beep ON=100 + OFF=0 verifiziert |
 | `switch` Timer aktiv | `D03110` | 2=an, 0=aus | ✅ verifiziert: write 2 → reported timer_act=2 |
-| `sensor` Timer Restminuten | `D03211` | Countdown int | ⚠ **READ-ONLY** — write `D03211=2` ignoriert; Gerät setzt beim Aktivieren (D03110=2) selbst auf 60 und zählt runter. → Sensor, keine Number. |
+| `sensor` Timer Restminuten | `D03211` | Countdown int | ⚠ **READ-ONLY**: write `D03211=2` ignoriert; Gerät setzt beim Aktivieren (D03110=2) selbst auf 60 und zählt runter. → Sensor, keine Number. |
 
 **Write-Ziel für alle Writes:** `$aws/things/<id>/shadow/update` mit
 `{"state":{"desired":{<D-Code>:<wert>}}}`. Cloud bestätigt via
@@ -205,11 +209,11 @@ spiegelt via `reported`.
 
 ### 3f. Oszillation: Schreib- vs. Lese-Wert (Korrektur 2026-06-27)
 
-**Achtung — Lese- und Schreibwert von `D0320F` sind verschieden!**
+**Achtung: Lese- und Schreibwert von `D0320F` sind verschieden!**
 
 - Gelesen: `23040` (= `0x5A00` = `90<<8`) = Schwenk **an**, `0` = aus.
 - Geschrieben: **`90`** = an (Winkel in Grad), `0` = aus.
-- Schreibt man `23040`, **lehnt das Gerät ab** — reported springt auf `0`
+- Schreibt man `23040`, **lehnt das Gerät ab**: reported springt auf `0`
   (Oszillation aus). Getestet am Fan1-Lüfter (AN, Stufe 2/3):
   `write 90 → reported 23040` (schwenkt), `write 0 → reported 0` (stoppt),
   `write 23040 → reported 0` (abgelehnt), `write 1/2/100 → 0` (abgelehnt),
@@ -217,11 +221,11 @@ spiegelt via `reported`.
 
 → HA-Integration schreibt `D0320F=90` für `oscillate on`, liest `!= 0` für den
 Status. (Früherer control_test „Beweis" mit Schreib 23040 war ein
-Fehlschluss — damals vermutlich schon an.)
+Fehlschluss, der Schwenk war damals vermutlich schon an.)
 
 ### 3g. Timer-Dauer geknackt: `D03110` = Stunden + 1 (2026-07-04)
 
-`D03110` ist **nicht** nur ein An/Aus-Flag — der Wert kodiert die Timer-Dauer
+`D03110` ist **nicht** nur ein An/Aus-Flag, der Wert kodiert die Timer-Dauer
 direkt: **`D03110` = Stunden + 1** (0 = aus). Per Direct-Write am Fan1-Lüfter
 verifiziert (kein App-Roundtrip nötig); `D03211` (Restminuten, read-only) folgt
 als `60·(D03110−1)`:
@@ -248,10 +252,12 @@ liest `h = D03110−1`. Der Timer-**Switch** liest jetzt `!= 0` (nicht `== 2`),
 damit er bei jeder Dauer „an" zeigt. `D03211`-Sensor unverändert.
 
 **Gotcha (HA-Deploy):** Ein Config-Entry-**Reload** reicht NICHT, um neue
-Platforms / geänderte Module dieser Custom-Integration zu laden — die
+Platforms / geänderte Module dieser Custom-Integration zu laden. Die
 Python-Module bleiben in `sys.modules` gecacht (die alte `PLATFORMS`-Liste ohne
 `number` läuft weiter, ganz ohne Import-Error). Es braucht einen **vollen
 HA-Neustart**.
+
+## 4. Damalige nächste Schritte (alle erledigt)
 
 1. **Funktions-Sweep neu laufen lassen** (das eigentliche Ziel): frische
    `mqttInfo`-URL besorgen (frida-Mitschnitt, 1h gültig) → mitschreibende
