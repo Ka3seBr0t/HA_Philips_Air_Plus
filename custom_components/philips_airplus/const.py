@@ -63,10 +63,10 @@ D_RUNTIME = "Runtime"
 D_FREE_MEMORY = "free_memory"
 D_CONNECT_TYPE = "ConnectType"
 
-# Oscillation is written and reported differently: write 90 (the angle in degrees)
-# to turn it on, 0 to turn it off. The device then reports 23040 (90 << 8) or 0.
+# Oscillation is written and reported differently: the CX3550 takes 90 (the angle in
+# degrees, per model in models.py) to turn it on, 0 to turn it off. The device then
+# reports 23040 (90 << 8) or 0.
 # Writing 23040 turns it off. When reading, anything but 0 counts as on.
-OSC_ON_WRITE = 90
 OSC_OFF = 0
 OSC_ON_REPORTED = 23040  # read-back value when oscillating (90 deg)
 BEEP_ON = 100
@@ -120,7 +120,7 @@ __all__ = [
     "D_PREFILTER", "D_PREFILTER_TOTAL", "D_HEPA", "D_HEPA_TOTAL", "D_WICK", "D_WICK_TOTAL",
     "D_NAME", "D_TYPE", "D_MODEL", "D_SERIAL", "D_SWVERSION",
     "D_RSSI", "D_RUNTIME", "D_FREE_MEMORY", "D_CONNECT_TYPE",
-    "OSC_ON_WRITE", "OSC_OFF", "OSC_ON_REPORTED", "BEEP_ON", "BEEP_OFF", "TIMER_ON", "TIMER_OFF",
+    "OSC_OFF", "OSC_ON_REPORTED", "BEEP_ON", "BEEP_OFF", "TIMER_ON", "TIMER_OFF",
     "TIMER_HOURS_MIN", "TIMER_HOURS_MAX", "TIMER_CODE_OFFSET", "UNIT_TIMER_HOURS",
     "TOPIC_GET", "TOPIC_GET_ACCEPTED", "TOPIC_GET_REJECTED",
     "TOPIC_UPDATE", "TOPIC_UPDATE_ACCEPTED", "TOPIC_UPDATE_REJECTED",

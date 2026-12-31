@@ -49,6 +49,17 @@
           }
         }
       },
+      "cx7550": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "sleep": "Schlafen",
+              "natural": "Natürliche Brise"
+            }
+          }
+        }
+      },
       "purifier": {
         "state_attributes": {
           "preset_mode": {

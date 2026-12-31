@@ -94,16 +94,19 @@ Other devices bound to the Air+ app are detected by their model id:
 | Models | Main entity | Status |
 |---|---|---|
 | CX3550 | `fan` | verified |
-| CX3120, CX5120, CX7550 heaters | `fan` as for the CX3550, plus room temperature | temperature verified on CX3120/01; no heating control |
+| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate | **not verified yet** |
+| CX3120, CX5120 heaters | `fan` with on/off only, plus room temperature | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
-| HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 %, modes auto / sleep / medium / high | **not verified yet** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
+| HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
-| anything else | treated like a CX3550 | on/off usually works, please report your model |
+| anything else | `fan` with on/off only, unless the cloud reports a known device type | please report your model |
 
 The "not verified yet" rows use the codes documented by
-[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
-for the same models. Whether it works or not, please report it:
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+The Philips Air+ app 3.21.0 uses the same values, but it does not name the
+AC22xx and AC32xx models. Nobody has tested these rows on a real device through
+this integration yet. Whether it works or not, please report it:
 [How to test a device and send a log](#how-to-test-a-device-and-send-a-log).
 
 Depending on the model you also get a child/pet lock switch, a display

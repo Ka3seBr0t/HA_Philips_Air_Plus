@@ -186,6 +186,77 @@ async def test_heater_temperature(hass, setup):
     assert hass.states.get("sensor.dev_temperature").state == "8.9"
 
 
+@pytest.mark.parametrize("modelid", ["CX3120/01", "CX5120/11", "XY1234/00"])
+async def test_heaters_and_unknown_models_only_get_on_off(hass, setup, modelid):
+    """The CX3550 values mean something else on a heater and must never be sent."""
+    entry, coordinator = await setup(modelid, {"D0310C": 65, "D0310D": 3, "D0320F": 0})
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {"fan.fan", "switch.beep"}
+    state = hass.states.get("fan.dev")
+    assert state.state == "on"
+    assert not {"percentage", "preset_modes", "oscillating"} & set(state.attributes)
+    for service in ("turn_off", "turn_on"):
+        await hass.services.async_call("fan", service, {"entity_id": "fan.dev"}, blocking=True)
+    assert coordinator.connection.sent == [{"D03102": 0}, {"D03102": 1}]
+
+
+async def test_cx7550(hass, setup):
+    entry, coordinator = await setup("CX7550/10", {"D0310C": 81, "D0320F": 80, "D03105": 115})
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
+        "fan.fan", "switch.beep", "select.display_brightness",
+    }
+    state = hass.states.get("fan.dev")
+    assert state.attributes["percentage"] == 92
+    assert state.attributes["oscillating"] is True
+
+    for service, data in (
+        ("set_percentage", {"percentage": 100}),
+        ("set_percentage", {"percentage": 1}),
+        ("increase_speed", {}),
+        ("set_preset_mode", {"preset_mode": "natural"}),
+        ("oscillate", {"oscillating": True}),
+        ("oscillate", {"oscillating": False}),
+    ):
+        await hass.services.async_call(
+            "fan", service, {"entity_id": "fan.dev", **data}, blocking=True
+        )
+    assert coordinator.connection.sent == [
+        {"D03102": 1, "D0310C": 82},
+        {"D03102": 1, "D0310C": 1},
+        {"D03102": 1, "D0310C": 82},
+        {"D03102": 1, "D0310C": -126},
+        {"D0320F": 80},
+        {"D0320F": 0},
+    ]
+    for reported in (-126, 130):
+        coordinator.threadsafe_set_data({**ONLINE, "D0310C": reported})
+        await hass.async_block_till_done()
+        assert hass.states.get("fan.dev").attributes["preset_mode"] == "natural"
+
+
+@pytest.mark.parametrize(
+    ("modelid", "reported", "minimum", "step", "sent"),
+    [
+        ("HU1509/10", {}, 40, 10, [40, 60]),
+        ("HU5600/10", {"D03138": 0}, 30, 5, [30, 55]),
+        ("HU4209/10", {}, 30, 10, [30, 60]),
+    ],
+)
+async def test_humidity_steps_follow_the_app(
+    hass, setup, modelid, reported, minimum, step, sent
+):
+    entry, coordinator = await setup(modelid, {"D03128": 50, **reported})
+    attributes = hass.states.get("humidifier.dev").attributes
+    assert (attributes["min_humidity"], attributes["max_humidity"]) == (minimum, 70)
+    assert attributes["target_humidity_step"] == step
+    assert "switch.child_lock" not in unique_ids(hass, entry)
+    for humidity in (minimum, 55):
+        await hass.services.async_call(
+            "humidifier", "set_humidity",
+            {"entity_id": "humidifier.dev", "humidity": humidity}, blocking=True,
+        )
+    assert coordinator.connection.sent == [{"D03128": value} for value in sent]
+
+
 async def test_hu5710(hass, setup):
     """Issue #8."""
     entry, coordinator = await setup(

@@ -22,6 +22,8 @@ def test_translations_match():
 def test_profile_translations_exist():
     entity = json.loads((ROOT / "strings.json").read_text())["entity"]
     for profile in models._PROFILES.values():
+        if not profile.presets:
+            continue
         platform, attr = ("humidifier", "mode") if profile.humidifier else ("fan", "preset_mode")
         states = entity[platform][profile.translation_key]["state_attributes"][attr]["state"]
         assert set(states) == set(profile.presets)
@@ -33,4 +35,11 @@ def test_classic_models_are_listed_explicitly():
     assert models.is_classic_purifier({"modelid": "AC2889/10"})
     for modelid in ("AC3210/11", "AC3360/11", "AC0850/11", "CX3550/01", None):
         assert not models.is_classic_purifier({"modelid": modelid})
-    assert models.get_profile({"modelid": "AC0850/11"}) is models.CX3550
+
+
+def test_profile_is_chosen_by_model_then_type():
+    assert models.get_profile({"modelid": "CX3550/01"}) is models.CX3550
+    assert models.get_profile({"modelid": "HU5710/03", "type": "Stargazer"}) is models.HU5710
+    assert models.get_profile({"modelid": "AC3600/10", "type": "Unicorn"}) is models.AC3210
+    for info in ({"modelid": "AC0850/11"}, {"type": "Apollo"}, {}, None):
+        assert models.get_profile(info) is models.BASIC

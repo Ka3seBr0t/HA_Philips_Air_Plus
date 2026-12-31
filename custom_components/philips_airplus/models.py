@@ -8,16 +8,22 @@ Two shadow dialects exist on the Air+ cloud:
 * **classic keys** (``pwr``, ``mode``, ``om``, ...): older AC purifiers, handled
   in ``purifier.py``. The model number does not tell the dialect (AC3259 is
   classic, AC3210 and AC3360 use D-codes), so the classic models are listed
-  explicitly. Unlisted models keep the CX3550 behaviour.
+  explicitly.
+
+A device is matched by model number, then by the type the cloud reports. Anything
+else gets BASIC (on/off only): codes such as D0310C mean something different on a
+heater, so CX3550 values must not be sent to an unknown device.
 
 Sources: CX3550/01, AC3360/11 and AC2889/10 were verified on physical devices
-through this integration. The AC22xx/AC32xx/AC42xx and HU values, and the other
-classic models, come from the kongo09/philips-airpurifier-coap device tables
-(same codes over the local API) and are not verified over the cloud.
+through this integration. The other D-code values are the same in the Philips Air+
+app 3.21.0 and in kongo09/philips-airpurifier-coap (same codes over the local API).
+The app picks the values by type and does not contain the numbers AC22xx and AC32xx,
+so for those only the second source applies. The other classic models also come from
+there. None of these are verified on a device over the cloud.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 # Classic-key purifiers that share the AC2889's mode and speed values.
 CLASSIC_PURIFIER_MODELS = ("AC2889", "AC3259", "AC5659", "AC5660")
@@ -35,14 +41,19 @@ class ModelProfile:
     # None = CX3550 style: level 1..3 written to both D0310D and D0310C.
     mode_percentages: dict[int, int] | None = None
     speed_count: int = 3
-    oscillation: bool = False
+    oscillation: int = 0  # D0320F value that turns it on (degrees), 0 = not supported
     timer: bool = True
     lock_key: str | None = None  # translation key of the D03103 lock switch
     display_options: dict[str, int] = field(default_factory=dict)  # D03105
     humidifier: bool = False
+    # Target humidity (minimum, step). The maximum is always 70 %.
+    humidity: tuple[int, int] = (30, 5)
+    # Same, for devices that do not report the quick-dry codes. None = no difference.
+    humidity_without_quick_dry: tuple[int, int] | None = None
 
     def preset_for_mode(self, mode: int | None) -> str | None:
-        return next((name for name, code in self.presets.items() if code == mode), None)
+        """Name of an unsigned D0310C value; the table may hold signed bytes."""
+        return next((name for name, code in self.presets.items() if code & 0xFF == mode), None)
 
     def mode_for_percentage(self, percentage: int) -> int:
         """Nearest D0310C mode for a slider position > 0; ties pick the higher one."""
@@ -52,10 +63,23 @@ class ModelProfile:
         )[0]
 
 
+BASIC = ModelProfile(translation_key="basic", presets={}, speed_count=0)
+
 CX3550 = ModelProfile(
     translation_key="cx3550",
     presets={"sleep": 17, "natural": 130},
-    oscillation=True,
+    oscillation=90,
+)
+
+_CX7550_SPEEDS = (*range(1, 11), 81, 82)  # D0310C values of speeds 1 to 12
+
+CX7550 = ModelProfile(
+    translation_key="cx7550",
+    presets={"auto": 0, "sleep": 17, "natural": -126},
+    mode_percentages={code: round(i * 100 / 12) for i, code in enumerate(_CX7550_SPEEDS, 1)},
+    speed_count=12,
+    oscillation=80,
+    display_options=DISPLAY_OPTIONS,
 )
 
 AC3360 = ModelProfile(
@@ -97,24 +121,38 @@ HU5710 = ModelProfile(
     humidifier=True,
 )
 
-HU_BASIC = ModelProfile(  # as HU5710, but without a child lock
-    translation_key="humidifier",
-    presets=_HU_MODES,
-    display_options=DISPLAY_OPTIONS,
-    humidifier=True,
-)
+# As HU5710, but without a child lock. The humidity steps are those of the app.
+HU1509 = replace(HU5710, lock_key=None, humidity_without_quick_dry=(40, 10))
+HU4209 = replace(HU5710, lock_key=None, humidity=(30, 10))
 
 # Model number without the region suffix ("/11") -> profile.
 _PROFILES = {
+    "CX3550": CX3550,
+    "CX7550": CX7550,
+    # Heaters: heating and target temperature are not supported yet.
+    **dict.fromkeys(("CX3120", "CX5120"), BASIC),
     "AC3360": AC3360,
     **dict.fromkeys(
-        ("AC2210", "AC2220", "AC2221", "AC3210", "AC3220", "AC3221", "AC4220", "AC4221"),
+        (
+            "AC2210", "AC2220", "AC2221", "AC3210", "AC3220", "AC3221",
+            "AC3420", "AC3421", "AC4220", "AC4221",
+        ),
         AC3210,
     ),
     "HU5710": HU5710,
-    **dict.fromkeys(("HU1509", "HU1510", "HU4209", "HU4210"), HU_BASIC),
+    **dict.fromkeys(("HU1509", "HU1510", "HU5600"), HU1509),
+    **dict.fromkeys(("HU4209", "HU4210"), HU4209),
 }
-_PROFILES_BY_TYPE = {"LavenderLite": AC3360}
+# The type names the app uses to choose the controls.
+_PROFILES_BY_TYPE = {
+    "Trident": CX3550,
+    "Babel": CX7550,
+    "LavenderLite": AC3360,
+    "Unicorn": AC3210,
+    "Cobra": AC3210,
+    "Stargazer": HU1509,
+    "Marigold": HU4209,
+}
 
 
 def _model_number(device_info: dict | None) -> str:
@@ -127,8 +165,8 @@ def is_classic_purifier(device_info: dict | None) -> bool:
 
 
 def get_profile(device_info: dict | None) -> ModelProfile:
-    """Profile of a D-code device; unknown models keep the CX3550 behaviour."""
+    """Profile of a D-code device; unknown models only get on/off."""
     profile = _PROFILES.get(_model_number(device_info))
     if profile is None:
-        profile = _PROFILES_BY_TYPE.get((device_info or {}).get("type"), CX3550)
+        profile = _PROFILES_BY_TYPE.get((device_info or {}).get("type"), BASIC)
     return profile
