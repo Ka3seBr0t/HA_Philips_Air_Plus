@@ -21,7 +21,8 @@ This integration does not support that yet.
 > **Not** the upstream Versuni/HomeID integration (e.g.
 > `ShorMeneses/philips-airplus-homeassistant`). That one returns "no devices
 > found" for the CX3550 because it targets a different Philips backend. If one
-> of the two does not find your device, try the other.
+> of the two does not find your device, try the other. Remove the first one before:
+> both use the folder `philips_airplus`, so they cannot be installed together.
 
 ## Disclaimer
 
