@@ -26,6 +26,7 @@ D_OSCILLATE = "D0320F"    # oscillation 23040=on / 0=off
 D_BEEP = "D03130"         # key-beep    0=off / 100=on
 D_TIMER_ACT = "D03110"    # timer: 0=off, else hours+1 (2=1h .. 13=12h)
 D_TIMER_MIN = "D03211"    # timer remaining minutes (READ-ONLY countdown)
+D_TEMPERATURE = "D03224"  # room temperature in tenths of a degree C (heaters, e.g. CX3120)
 
 # Device meta codes (reported only)
 D_NAME = "D01S03"
@@ -81,6 +82,8 @@ TOPIC_UPDATE_DOCUMENTS = "$aws/things/{thing}/shadow/update/documents"
 # Manufacturer / model
 MANUFACTURER = "Philips"
 MODEL_CX3550 = "CX3550/01"
+# Heater models that report a room temperature (D03224), per the Air+ app
+HEATER_MODELS = ("CX3120", "CX5120", "CX7550")
 
 # Reconnect backoff (seconds)
 RECONNECT_MIN = 2
@@ -103,7 +106,7 @@ UNIT_DURATION = UnitOfTime.SECONDS
 __all__ = [
     "DOMAIN", "CONF_USER_ID", "CONF_MSECRET", "CONF_EMAIL", "CONF_DEVICES", "JWT_REFRESH_MARGIN",
     "D_POWER", "D_SPEED", "D_MODE", "D_OSCILLATE", "D_BEEP",
-    "D_TIMER_ACT", "D_TIMER_MIN",
+    "D_TIMER_ACT", "D_TIMER_MIN", "D_TEMPERATURE",
     "D_NAME", "D_TYPE", "D_MODEL", "D_SERIAL", "D_SWVERSION",
     "D_RSSI", "D_RUNTIME", "D_FREE_MEMORY", "D_CONNECT_TYPE",
     "OSC_ON_WRITE", "OSC_OFF", "OSC_ON_REPORTED", "BEEP_ON", "BEEP_OFF", "TIMER_ON", "TIMER_OFF",
@@ -114,7 +117,7 @@ __all__ = [
     "TOPIC_GET", "TOPIC_GET_ACCEPTED", "TOPIC_GET_REJECTED",
     "TOPIC_UPDATE", "TOPIC_UPDATE_ACCEPTED", "TOPIC_UPDATE_REJECTED",
     "TOPIC_UPDATE_DOCUMENTS",
-    "MANUFACTURER", "MODEL_CX3550",
+    "MANUFACTURER", "MODEL_CX3550", "HEATER_MODELS",
     "RECONNECT_MIN", "RECONNECT_MAX", "REFRESH_INTERVAL",
     "UNIT_TIMER_MIN", "UNIT_SIGNAL", "UNIT_DURATION",
 ]

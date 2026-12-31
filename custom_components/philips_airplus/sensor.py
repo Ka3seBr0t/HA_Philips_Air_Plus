@@ -4,6 +4,7 @@
   * rssi              rssi    dBm   (DIAGNOSTIC, disabled by default)
   * runtime           Runtime seconds (DIAGNOSTIC, disabled by default)
   * free_memory       free_memory bytes (DIAGNOSTIC, disabled by default)
+  * temperature       D03224  °C/10 (heaters only, e.g. CX3120)
 
 The timer countdown (D03211) is **read-only**: writing it is ignored by the
 device (it sets the value itself when the timer is activated via D03110). So
@@ -17,7 +18,12 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, UnitOfInformation, UnitOfTime
+from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    UnitOfInformation,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
@@ -28,8 +34,10 @@ from .const import (
     D_FREE_MEMORY,
     D_RSSI,
     D_RUNTIME,
+    D_TEMPERATURE,
     D_TIMER_MIN,
     DOMAIN,
+    HEATER_MODELS,
     MANUFACTURER,
     MODEL_CX3550,
 )
@@ -41,14 +49,17 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
-        async_add_entities(
-            [
-                PhilipsAirplusTimerRemaining(coordinator),
-                PhilipsAirplusRssiSensor(coordinator),
-                PhilipsAirplusRuntimeSensor(coordinator),
-                PhilipsAirplusFreeMemorySensor(coordinator),
-            ]
-        )
+        entities = [
+            PhilipsAirplusTimerRemaining(coordinator),
+            PhilipsAirplusRssiSensor(coordinator),
+            PhilipsAirplusRuntimeSensor(coordinator),
+            PhilipsAirplusFreeMemorySensor(coordinator),
+        ]
+        # Only heaters (e.g. CX3120) report a room temperature.
+        model = (coordinator.device_info or {}).get("modelid") or ""
+        if model.startswith(HEATER_MODELS) or D_TEMPERATURE in (coordinator.data or {}):
+            entities.append(PhilipsAirplusTemperatureSensor(coordinator))
+        async_add_entities(entities)
 
 
 class _AirplusSensor(CoordinatorEntity, SensorEntity):
@@ -159,3 +170,23 @@ class PhilipsAirplusFreeMemorySensor(_AirplusSensor):
     @property
     def native_value(self):
         return self._num(D_FREE_MEMORY)
+
+
+class PhilipsAirplusTemperatureSensor(_AirplusSensor):
+    """Room temperature measured by the heater (D03224, tenths of a degree C)."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.device_id}_temperature"
+
+    @property
+    def native_value(self):
+        value = self._num(D_TEMPERATURE)
+        if value is None:
+            return None
+        return value / 10
