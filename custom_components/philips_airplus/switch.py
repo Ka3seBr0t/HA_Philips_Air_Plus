@@ -1,8 +1,9 @@
-"""Switch platform for Philips Air+ (CX3550/01).
+"""Switch platform for Philips Air+.
 
-Two CONFIG-category switches per fan:
+CONFIG-category switches, depending on the model (see models.py):
   * beep           D03130  100=on / 0=off  (key-tone on button press)
   * timer          D03110    2=on / 0=off  (activate the auto-off timer)
+  * child/pet lock D03103    1=on / 0=off
 
 The remaining timer minutes (D03211) is a read-only countdown, exposed as a
 sensor (see sensor.py) — it is not settable (writes are ignored by the device).
@@ -21,6 +22,7 @@ from .const import (
     BEEP_OFF,
     BEEP_ON,
     D_BEEP,
+    D_LOCK,
     D_TIMER_ACT,
     DOMAIN,
     MANUFACTURER,
@@ -29,6 +31,8 @@ from .const import (
     TIMER_ON,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .models import get_profile, is_classic_purifier
+from .purifier import purifier_switches
 
 
 async def async_setup_entry(
@@ -36,7 +40,16 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
-        async_add_entities([PhilipsAirplusBeepSwitch(coordinator), PhilipsAirplusTimerSwitch(coordinator)])
+        if is_classic_purifier(coordinator.device_info):
+            async_add_entities(purifier_switches(coordinator))
+            continue
+        profile = get_profile(coordinator.device_info)
+        entities: list[SwitchEntity] = [PhilipsAirplusBeepSwitch(coordinator)]
+        if profile.timer:
+            entities.append(PhilipsAirplusTimerSwitch(coordinator))
+        if profile.lock_key:
+            entities.append(PhilipsAirplusLockSwitch(coordinator, profile.lock_key))
+        async_add_entities(entities)
 
 
 class _AirplusSwitch(CoordinatorEntity, SwitchEntity):
@@ -115,3 +128,22 @@ class PhilipsAirplusTimerSwitch(_AirplusSwitch):
 
     async def async_turn_off(self, **kwargs) -> None:
         await self.coordinator.async_set_desired({D_TIMER_ACT: TIMER_OFF})
+
+
+class PhilipsAirplusLockSwitch(_AirplusSwitch):
+    """Child lock, called pet lock on the AC3360 (D03103)."""
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{coordinator.device_id}_{key}"
+
+    @property
+    def is_on(self) -> bool:
+        return self._int(D_LOCK) == 1
+
+    async def async_turn_on(self, **kwargs) -> None:
+        await self.coordinator.async_set_desired({D_LOCK: 1})
+
+    async def async_turn_off(self, **kwargs) -> None:
+        await self.coordinator.async_set_desired({D_LOCK: 0})

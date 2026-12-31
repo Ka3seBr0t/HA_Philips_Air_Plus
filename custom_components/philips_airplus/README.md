@@ -1,4 +1,4 @@
-# Philips Air+ (CX3550/01) for Home Assistant
+# Philips Air+ for Home Assistant
 
 A custom integration for **Philips Air+ cloud-only fans** such as the
 CX3550/01 ("Series 3000" stand fan). These fans have no local API — they are
@@ -26,6 +26,9 @@ All control writes are **verified against a physical fan** (2026-06-27):
 power, speed 1/2/3, sleep (D0310C=17), natural (D0310C=130), oscillate
 (D0320F), beep (D03130), timer-activate (D03110). The timer-remaining field
 (D03211) is read-only (the device sets it; writes are ignored).
+
+Other models (AC purifiers, HU humidifiers, CX heaters) get a different entity
+set, see the repo root [README](../../README.md#other-models).
 
 ## Setup
 

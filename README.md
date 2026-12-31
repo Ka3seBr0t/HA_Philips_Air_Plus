@@ -1,4 +1,4 @@
-# Philips Air+ (CX3550/01) for Home Assistant
+# Philips Air+ for Home Assistant
 
 🇬🇧 English | [🇩🇪 Deutsch](README.de.md)
 
@@ -66,6 +66,9 @@ your HA `config/custom_components/` folder. Restart Home Assistant.
      instead, which always lists whatever is current. The integration only
      reads text strings out of the file — it never executes it — but your
      own device is still the most trustworthy source.
+   - **iPhone users:** the APK is only a file you upload once. No Android
+     device is needed: download it in a browser on any computer, and keep
+     using the iOS app with the same Philips account.
 2. **Enter your Philips account email.** You'll get a 6-digit code by email.
 3. **Enter the code.** The integration signs in, discovers your bound
    devices, and creates the entry.
@@ -80,7 +83,7 @@ captures.
 | Fan | `fan` | on/off, speed 1/2/3 (percentage), presets **sleep** / **natural**, oscillate |
 | Key beep | `switch` | key-tone on/off (config) |
 | Timer | `switch` | auto-off timer on/off (config) |
-| Timer duration | `number` | auto-off timer length, 0–12 h (config) |
+| Timer duration | `number` | auto-off timer length, 0–12 h in 1 h steps (config); the button on the fan only offers 1, 2, 3, 4, 8 and 12 h |
 | Timer remaining | `sensor` | countdown minutes (read-only) |
 | Signal strength | `sensor` | WiFi RSSI dBm (diagnostic, off by default) |
 | Uptime | `sensor` | device runtime seconds (diagnostic, off by default) |
@@ -88,6 +91,70 @@ captures.
 
 All control writes are verified against a physical CX3550/01: power, speed
 1/2/3, sleep/natural presets, oscillate, beep, timer on/off and duration.
+
+## Other models
+
+Other devices bound to the Air+ app are detected by their model id:
+
+| Models | Main entity | Status |
+|---|---|---|
+| CX3550 | `fan` | verified |
+| CX3120, CX5120, CX7550 heaters | `fan` as for the CX3550, plus room temperature | temperature verified on CX3120/01; no heating control |
+| AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
+| HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 %, modes auto / sleep / medium / high | **not verified yet** |
+| AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
+| anything else | treated like a CX3550 | on/off usually works |
+
+The "not verified yet" rows use the codes documented by
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
+for the same models. If something is off, open an issue and attach a debug log
+(Settings → Devices & Services → Philips Air+ → Enable debug logging, then
+step through the functions in the Philips app). Device ids and names are masked
+in the logged device state, but check the file before posting it.
+
+Depending on the model you also get a child/pet lock switch, a display
+brightness select, and sensors for PM2.5, allergen index, gas index,
+temperature, humidity and remaining filter hours. These sensors appear as soon
+as the device reports the value.
+
+**AC3360:** presets and slider are the same setting. Slider positions
+1/10/20/35/50/60/85/100 % select auto, sleep, low, medium, high, eco, turbo and
+pet hair boost. Measured on one unit: sleep 3.0 W, low 5.2 W, medium 9.8 W,
+high 18.0 W, eco 27.0 W, turbo 51.0 W, pet hair boost 73.9 W.
+
+## Classic air purifiers (AC2889 and similar)
+
+Older AC-series purifiers use the classic Philips purifier keys (`pwr`, `mode`,
+`om`, `pm25`, `iaql`, `fltsts*`, ...) instead of D-codes, so they get their own
+entity set:
+
+| Entity | Platform | Controls / shows |
+|---|---|---|
+| Purifier | `fan` | on/off, 5 speed steps (sleep / 1 / 2 / 3 / turbo), preset **auto** |
+| Auto program | `select` | program used by *auto*: general / allergen / bacteria & virus |
+| PM2.5 | `sensor` | µg/m³ |
+| Allergen index | `sensor` | indoor allergen index 1–12 |
+| Pre-filter / HEPA / active carbon | `sensor` | hours left according to the device |
+| Child lock, button lights | `switch` | (config) |
+| Light brightness, display, timer | `select` | (config) |
+| Timer remaining, error code | `sensor` | (diagnostic) |
+| *Filter changed* buttons | `button` | personal filter log, see below |
+| *… in use* / *… average* | `sensor` | days since the last logged change / average interval |
+
+**Why only one preset:** Home Assistant's HomeKit bridge maps an `auto`
+preset onto the Air Purifier *Auto / Manual* state, but turns every other
+preset into an extra switch tile in Apple Home. Keeping the fan to `auto` +
+speed and putting the auto program in a select keeps Apple Home clean.
+
+**Filter log:** the device's own filter counters are often reset without an
+actual filter change (the unit nags until you do). Press the matching
+*filter changed* button when you really swap/clean a filter; the integration
+stores the date locally (`.storage`) and shows how long the current filter has
+been in use and your average replacement interval.
+
+An example dashboard (gauges in the device's colour bands, history,
+filter overview) is in [`examples/purifier_dashboard.yaml`](examples/purifier_dashboard.yaml).
 
 ## Troubleshooting
 

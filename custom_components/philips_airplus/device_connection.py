@@ -16,14 +16,15 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import ssl
 from threading import Event
 from urllib.parse import urlparse
 
 import paho.mqtt.client as mqtt
+from homeassistant.util.ssl import client_context
 
 from . import airmatters_auth as auth
 from .const import (
+    CONNACK_TIMEOUT,
     RECONNECT_MAX,
     RECONNECT_MIN,
     TOPIC_GET,
@@ -53,7 +54,9 @@ class DeviceConnection:
         self._connect_event = Event()            # set on CONNACK
         self._stopping = False
         self._reconnect_delay = RECONNECT_MIN
-        self._reconnecting = False
+        self._reconnecting = False               # only touched on the HA loop
+        self._connect_lock = asyncio.Lock()      # one connect attempt at a time
+        self._stop_event = asyncio.Event()       # wakes the reconnect loop on shutdown
 
         # topics (filled on connect, thing == device_id)
         self._topic_get = TOPIC_GET.format(thing=device_id)
@@ -66,17 +69,28 @@ class DeviceConnection:
 
     # ------------------------------------------------------------------ connect
     async def async_connect(self) -> bool:
+        """Connect unless already connected; keeps retrying in the background on failure."""
+        async with self._connect_lock:
+            if self._stopping:
+                return False
+            if self._connected:
+                return True
+            if await self._async_connect_once():
+                return True
+        self._schedule_reconnect()
+        return False
+
+    async def _async_connect_once(self) -> bool:
         """Fetch fresh mqttInfo, build a client, connect, wait for CONNACK."""
-        if self._stopping:
-            return False
         # Tear down any previous client/socket before creating a new one.
-        self._teardown_client()
+        await self.hass.async_add_executor_job(self._teardown_client)
         try:
             info = await self.hass.async_add_executor_job(self._fetch_mqtt_info)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Philips Air+ %s: mqttInfo fetch failed: %s", self.device_id, err)
             self.coordinator.set_connection_state(connected=False, error=str(err))
-            self._schedule_reconnect()
+            return False
+        if self._stopping:
             return False
         self._info = info
         host = info["endpoint"]
@@ -90,7 +104,9 @@ class DeviceConnection:
             clean_session=True,
             reconnect_on_failure=False,   # we manage reconnect (URL is single-use)
         )
-        client.tls_set(cert_reqs=ssl.CERT_REQUIRED, tls_version=ssl.PROTOCOL_TLS)
+        # HA's shared, pre-built client SSL context (verifies certs). paho's own
+        # tls_set() loads the CA store synchronously and blocks the event loop.
+        client.tls_set_context(client_context())
 
         # paho adds an Origin header by default; AWS IoT rejects unknown headers,
         # so strip it (mirrors the verified control_test scaffold).
@@ -112,20 +128,20 @@ class DeviceConnection:
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Philips Air+ %s: MQTT connect failed: %s", self.device_id, err)
             self.coordinator.set_connection_state(connected=False, error=str(err))
-            self._schedule_reconnect()
             return False
 
+        if self._stopping:
+            client.disconnect()
+            return False
         client.loop_start()
 
-        # Wait for CONNACK on the loop thread (the event is set from paho thread).
-        try:
-            got = await self.hass.async_add_executor_job(self._connect_event.wait)
-        except Exception:  # noqa: BLE001
-            got = False
-        if not got or not self._connected:
+        # Wait for CONNACK off the loop (the event is set from the paho thread).
+        await self.hass.async_add_executor_job(self._connect_event.wait, CONNACK_TIMEOUT)
+        if self._stopping:
+            return False
+        if not self._connected:
             _LOGGER.warning("Philips Air+ %s: no CONNACK within timeout", self.device_id)
             self.coordinator.set_connection_state(connected=False, error="no CONNACK")
-            self._schedule_reconnect()
             return False
 
         self._reconnect_delay = RECONNECT_MIN
@@ -146,6 +162,8 @@ class DeviceConnection:
 
     # ----------------------------------------------------------- paho callbacks (network thread)
     def _on_connect(self, client, userdata, flags, rc, properties=None):
+        if client is not self._client:  # late callback of a replaced client
+            return
         if rc != 0:
             _LOGGER.warning("Philips Air+ %s: CONNACK rejected rc=%s", self.device_id, rc)
             self._connected = False
@@ -174,12 +192,16 @@ class DeviceConnection:
         self._client.publish(self._topic_get, "{}", qos=1)
 
     def _on_connect_fail(self, client, userdata):
+        if client is not self._client:  # late callback of a replaced client
+            return
         _LOGGER.warning("Philips Air+ %s: paho connect_fail", self.device_id)
         self._connected = False
         self._connect_event.set()
         self.coordinator.set_connection_state(connected=False, error="connect_fail")
 
     def _on_disconnect(self, client, userdata, *args, **kwargs):
+        if client is not self._client:  # late callback of a replaced client
+            return
         was = self._connected
         self._connected = False
         rc = args[0] if args else kwargs.get("reason_code", "?")
@@ -244,44 +266,52 @@ class DeviceConnection:
 
     # -------------------------------------------------------------- reconnect / shutdown
     def _schedule_reconnect(self):
-        if self._stopping or self._reconnecting:
+        """Threadsafe: start the reconnect loop unless it is already running."""
+        self.hass.loop.call_soon_threadsafe(self._start_reconnect)
+
+    def _start_reconnect(self):
+        if self._stopping or self._reconnecting or self._connected:
             return
         self._reconnecting = True
-        self.hass.loop.call_soon_threadsafe(self._create_reconnect_task)
-
-    def _create_reconnect_task(self):
-        self.hass.async_create_task(self._reconnect())
+        self.hass.async_create_background_task(
+            self._reconnect(), f"philips_airplus reconnect {self.device_id}"
+        )
 
     async def _reconnect(self):
-        if self._stopping:
-            self._reconnecting = False
-            return
-        delay = self._reconnect_delay
-        self._reconnect_delay = min(self._reconnect_delay * 2, RECONNECT_MAX)
-        _LOGGER.info("Philips Air+ %s: reconnecting in %ss", self.device_id, delay)
+        """Retry with exponential backoff until connected or shut down."""
         try:
-            await asyncio.sleep(delay)
-            await self.async_connect()
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Philips Air+ %s: reconnect error: %s", self.device_id, err)
-            self._schedule_reconnect()
+            while not self._stopping and not self._connected:
+                delay = self._reconnect_delay
+                self._reconnect_delay = min(delay * 2, RECONNECT_MAX)
+                _LOGGER.info("Philips Air+ %s: reconnecting in %ss", self.device_id, delay)
+                try:
+                    await asyncio.wait_for(self._stop_event.wait(), delay)
+                except TimeoutError:
+                    pass
+                try:
+                    await self.async_connect()
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("Philips Air+ %s: reconnect error: %s", self.device_id, err)
         finally:
             self._reconnecting = False
 
     def _teardown_client(self):
-        if self._client is None:
+        # Detach first, so late callbacks of the old client are ignored.
+        client, self._client = self._client, None
+        self._connected = False
+        if client is None:
             return
         try:
-            self._client.loop_stop()
+            client.loop_stop()
         except Exception:  # noqa: BLE001
             pass
         try:
-            self._client.disconnect()
+            client.disconnect()
         except Exception:  # noqa: BLE001
             pass
-        self._client = None
 
     async def async_shutdown(self):
         self._stopping = True
-        self._connected = False
+        self._stop_event.set()
+        self._connect_event.set()  # release a pending CONNACK wait
         await self.hass.async_add_executor_job(self._teardown_client)

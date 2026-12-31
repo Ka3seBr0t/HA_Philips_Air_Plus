@@ -1,0 +1,248 @@
+"""Entity setup and commands per model in a real Home Assistant; only the cloud is faked."""
+import asyncio
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.philips_airplus.const import DOMAIN
+from custom_components.philips_airplus.diagnostics import async_get_config_entry_diagnostics
+
+ONLINE = {"ConnectType": "Online", "D03102": 1}
+
+
+class FakeConnection:
+    def __init__(self, hass, device_id, coordinator, auth_data):
+        self.coordinator = coordinator
+        self.sent = []
+        self.gets = 0
+
+    async def async_connect(self):
+        self.coordinator._set_connection_state(True, None)
+
+    def request_shadow_get(self):
+        self.gets += 1
+
+    async def async_set_desired(self, desired):
+        self.sent.append(desired)
+
+    async def async_shutdown(self):
+        pass
+
+
+@pytest.fixture
+def setup(hass):
+    async def _setup(modelid, reported, **info):
+        device = {
+            "device_id": "dev1",
+            "device_info": {"name": "Dev", "modelid": modelid, "mac": "aabb", **info},
+        }
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            version=2,
+            title="Philips Air+ (me@example.com)",
+            unique_id="uid",
+            data={"user_id": "uid", "msecret": "s"},
+        )
+        entry.add_to_hass(hass)
+        base = "custom_components.philips_airplus."
+        with (
+            patch(base + "auth.get_jwt", return_value="jwt"),
+            patch(base + "auth.get_device_list", return_value=[device]),
+            patch(base + "DeviceConnection", FakeConnection),
+        ):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await hass.async_block_till_done()
+        coordinator = hass.data[DOMAIN][entry.entry_id]["coordinators"]["dev1"]
+        # As in production, the shadow arrives only after the platforms are set up.
+        coordinator.threadsafe_set_data({**ONLINE, **reported})
+        await hass.async_block_till_done()
+        return entry, coordinator
+
+    return _setup
+
+
+def unique_ids(hass, entry):
+    entities = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+    return {f"{e.domain}.{e.unique_id.removeprefix('dev1_')}" for e in entities}
+
+
+DIAGNOSTIC = {"sensor.rssi", "sensor.runtime", "sensor.free_memory"}
+TIMER = {"switch.timer", "number.timer_hours", "sensor.timer_remaining"}
+
+
+async def test_cx3550_entities_and_commands_unchanged(hass, setup):
+    entry, coordinator = await setup("CX3550/01", {"D0310C": 2, "D0310D": 2, "D0320F": 23040})
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {"fan.fan", "switch.beep"}
+    state = hass.states.get("fan.dev")
+    assert state.attributes["percentage"] == 67
+    assert state.attributes["percentage_step"] == pytest.approx(100 / 3)
+    assert state.attributes["preset_modes"] == ["sleep", "natural"]
+    assert state.attributes["oscillating"] is True
+
+    for service, data in (
+        ("set_percentage", {"percentage": 100}),
+        ("set_preset_mode", {"preset_mode": "natural"}),
+        ("oscillate", {"oscillating": True}),
+        ("turn_on", {"percentage": 33}),
+        ("turn_on", {}),
+        ("turn_off", {}),
+    ):
+        await hass.services.async_call(
+            "fan", service, {"entity_id": "fan.dev", **data}, blocking=True
+        )
+    assert coordinator.connection.sent == [
+        {"D0310D": 3, "D0310C": 3, "D03102": 1},
+        {"D03102": 1, "D0310C": 130},
+        {"D0320F": 90},
+        {"D0310D": 1, "D0310C": 1, "D03102": 1},
+        {"D03102": 1},
+        {"D03102": 0},
+    ]
+
+
+async def test_reconcile_poll_runs(hass, setup, caplog):
+    """Issue #4: the coordinator's update method was never called."""
+    _, coordinator = await setup("CX3550/01", {})
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done()
+    assert coordinator.connection.gets == 1
+    assert "Update method not implemented" not in caplog.text
+
+
+async def test_ac3210(hass, setup):
+    """Issue #1: an AC model on D-codes must not be treated as a classic purifier."""
+    entry, coordinator = await setup(
+        "AC3210/11",
+        {"D0310C": 4, "D03221": 7, "D03120": 2, "D0520D": 700, "D05207": 720, "D0540E": 4000},
+    )
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
+        "fan.fan", "switch.beep", "switch.child_lock", "select.display_brightness",
+        "sensor.pm25", "sensor.allergen_index", "sensor.prefilter_clean",
+        "sensor.hepa_filter_left",
+    }
+    state = hass.states.get("fan.dev")
+    assert state.attributes["percentage"] == 80
+    assert state.attributes["preset_mode"] is None
+    assert "oscillating" not in state.attributes
+    assert hass.states.get("sensor.dev_pm2_5").state == "7"
+    assert hass.states.get("sensor.dev_pre_filter_clean_in").attributes["total_hours"] == 720
+
+    await hass.services.async_call(
+        "fan", "set_percentage", {"entity_id": "fan.dev", "percentage": 60}, blocking=True
+    )
+    await hass.services.async_call(
+        "fan", "turn_on", {"entity_id": "fan.dev", "preset_mode": "auto"}, blocking=True
+    )
+    assert coordinator.connection.sent == [
+        {"D03102": 1, "D0310C": 3}, {"D03102": 1, "D0310C": 0},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("modelid", "info"), [("AC3360/11", {}), (None, {"type": "LavenderLite"})]
+)
+async def test_ac3360(hass, setup, modelid, info):
+    entry, coordinator = await setup(
+        modelid, {"D0310C": 16, "D03122": 2, "D03224": 215, "D03125": 48, "D03105": 115}, **info
+    )
+    assert unique_ids(hass, entry) == DIAGNOSTIC | {
+        "fan.fan", "switch.beep", "switch.pet_lock", "select.display_brightness",
+        "sensor.gas_index", "sensor.temperature", "sensor.humidity",
+    }
+    state = hass.states.get("fan.dev")
+    assert (state.attributes["preset_mode"], state.attributes["percentage"]) == ("eco", 60)
+    assert hass.states.get("sensor.dev_gas_index").state == "2"
+    assert hass.states.get("sensor.dev_temperature").state == "21.5"
+    assert hass.states.get("select.dev_display_brightness").state == "low"
+    await hass.services.async_call(
+        "fan", "set_percentage", {"entity_id": "fan.dev", "percentage": 90}, blocking=True
+    )
+    assert coordinator.connection.sent == [{"D03102": 1, "D0310C": 18}]
+
+
+async def test_heater_temperature(hass, setup):
+    entry, _ = await setup("CX3120/01", {"D03224": 89})
+    assert "sensor.temperature" in unique_ids(hass, entry)
+    assert hass.states.get("sensor.dev_temperature").state == "8.9"
+
+
+async def test_hu5710(hass, setup):
+    """Issue #8."""
+    entry, coordinator = await setup(
+        "HU5710/03", {"D0310C": 19, "D03128": 50, "D03125": 41, "D05213": 900}
+    )
+    assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
+        "humidifier.humidifier", "switch.beep", "switch.child_lock",
+        "select.display_brightness", "sensor.humidity", "sensor.wick_filter_left",
+    }
+    state = hass.states.get("humidifier.dev")
+    assert state.state == "on"
+    assert state.attributes["humidity"] == 50
+    assert state.attributes["current_humidity"] == 41
+    assert state.attributes["mode"] == "medium"
+    assert state.attributes["available_modes"] == ["auto", "sleep", "medium", "high"]
+
+    for service, data in (
+        ("set_humidity", {"humidity": 57}),
+        ("set_mode", {"mode": "high"}),
+        ("turn_off", {}),
+        ("turn_on", {}),
+    ):
+        await hass.services.async_call(
+            "humidifier", service, {"entity_id": "humidifier.dev", **data}, blocking=True
+        )
+    assert coordinator.connection.sent == [
+        {"D03128": 55}, {"D03102": 1, "D0310C": 65}, {"D03102": 0}, {"D03102": 1},
+    ]
+
+
+async def test_classic_purifier_and_shared_filter_log(hass, setup):
+    from homeassistant.helpers.storage import Store
+
+    load = Store.async_load
+
+    async def slow_load(self):
+        await asyncio.sleep(0)  # as with real disk I/O, let the other platform run
+        return await load(self)
+
+    with patch.object(Store, "async_load", slow_load):
+        entry, coordinator = await setup(
+            "AC2889/10", {"pwr": "1", "mode": "M", "om": "2", "pm25": 4, "cl": False}
+        )
+    assert hass.states.get("fan.dev").attributes["percentage"] == 60
+    assert hass.states.get("sensor.dev_pm2_5").state == "4"
+    assert not {"switch.beep", "number.timer_hours"} & unique_ids(hass, entry)
+
+    await hass.services.async_call(
+        "fan", "set_preset_mode", {"entity_id": "fan.dev", "preset_mode": "auto"}, blocking=True
+    )
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.dev_child_lock"}, blocking=True
+    )
+    assert coordinator.connection.sent == [{"pwr": "1", "mode": "P"}, {"cl": True}]
+
+    # The button and the sensor come from different platforms but share one log.
+    await hass.services.async_call(
+        "button", "press", {"entity_id": "button.dev_hepa_filter_changed"}, blocking=True
+    )
+    assert float(hass.states.get("sensor.dev_hepa_filter_in_use").state) == 0
+
+
+async def test_reload_and_unload(hass, setup):
+    entry, _ = await setup("AC3210/11", {"D03221": 7})
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert not hass.data[DOMAIN]
+
+
+async def test_diagnostics_are_redacted(hass, setup):
+    entry, _ = await setup("CX3550/01", {"DeviceId": "dev1"}, activate_ip="203.0.113.9")
+    dump = str(await async_get_config_entry_diagnostics(hass, entry))
+    for secret in ("me@example.com", "uid", "dev1", "203.0.113.9", "aabb", "'Dev'"):
+        assert secret not in dump.replace("unique_id", "")
