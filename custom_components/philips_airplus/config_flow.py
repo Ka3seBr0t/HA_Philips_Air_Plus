@@ -2,14 +2,14 @@
 
 Three steps, each feeding the next:
 
-1. ``user`` — upload the user's own Philips Air+ APK. The gaoda mSecret is
+1. ``user``: upload the user's own Philips Air+ APK. The gaoda mSecret is
    extracted locally (``apk_extract.py``) and never leaves this instance.
-2. ``email`` — enter the account email; triggers an emailed OTP.
-3. ``otp`` — enter the code; derives the gaoda ``user_id`` (``oneid_login.py``)
+2. ``email``: enter the account email, which sends a one-time code.
+3. ``otp``: enter the code; derives the gaoda ``user_id`` (``oneid_login.py``)
    and validates the full chain (signed ``getToken`` + ``deviceList``) before
    creating the entry.
 
-No password, no APK/constants ever committed anywhere — see README/disclaimer.
+The flow asks for no password. The disclaimer is in the README.
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from .const import CONF_EMAIL, CONF_MSECRET, CONF_USER_ID, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-# Flow-local fields (transient — not persisted to the config entry).
+# Form fields that are not stored in the config entry.
 CONF_APK_FILE = "apk_file"
 CONF_OTP_CODE = "code"
 
@@ -173,15 +173,15 @@ class PhilipsAirplusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reauth(
         self, entry_data: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Re-authenticate (auth failure, or a pre-0.2.0 entry missing msecret)."""
+        """Re-authenticate (sign-in failed, or an entry from before 0.2.0)."""
         entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])  # type: ignore[index]
         if entry is None:
             return self.async_abort(reason="reauth_missing")
         self._philips_reauth_id = entry.entry_id
         msecret = entry.data.get(CONF_MSECRET)
         if msecret:
-            # APK constants essentially never rotate — skip straight to email+OTP.
+            # The mSecret is still stored, so the APK is not needed again.
             self._msecret = msecret
             return await self.async_step_email()
-        # Pre-0.2.0 entry: no msecret was ever stored, need the APK step too.
+        # Entries from before 0.2.0 have no mSecret and need the APK step too.
         return await self.async_step_user()

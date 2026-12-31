@@ -1,10 +1,9 @@
 """Diagnostics support for Philips Air+.
 
-Redacts the account user_id, email (also embedded in the entry title), the
-public pairing IP and device-identifying fields (device_id, DeviceId, ProductId,
-serial) from the downloaded diagnostic dumps. The SigV4 WSS URLs are not stored
-in the integration (they are single-use and fetched on demand), so they never
-appear in diagnostics.
+People attach these files to public issues, so everything that identifies the
+account or device is redacted: user_id, mSecret, email (also part of the entry
+title), the public IP at pairing time, device and product ids, serial number and
+device name. The signed WSS URLs are not included at all.
 """
 from __future__ import annotations
 

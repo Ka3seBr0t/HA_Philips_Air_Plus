@@ -1,9 +1,9 @@
-"""Philips Air+ (CX3550/01) Home Assistant integration.
+"""Philips Air+ integration for Home Assistant.
 
-Cloud-only Philips Air+ fans (e.g. CX3550/01 "Series 3000") are controlled via an
-AWS IoT device shadow over MQTT-over-WSS. This integration reverse-engineers the
-Philips air-matters/gaoda auth chain (signed ``getToken`` -> 7-day JWT ->
-``deviceList`` -> ``mqttInfo`` -> 1h single-use WSS URL) and drives the shadow.
+Devices are controlled through an AWS IoT device shadow over MQTT-over-WSS. This
+package implements the Philips air-matters/gaoda auth chain (signed ``getToken``
+-> 7-day JWT -> ``deviceList`` -> ``mqttInfo`` -> single-use WSS URL, valid 1 h)
+and reads and writes the shadow.
 
 One config entry per account (the ``user_id``); devices are auto-discovered via
 ``deviceList``. Each device gets its own persistent MQTT connection + coordinator.
@@ -46,7 +46,7 @@ class PhilipsAirplusData:
     def get_jwt(self) -> str:
         """Return a valid JWT, refreshing from the signed getToken when near expiry.
 
-        Blocking — call from an executor job.
+        Blocking: call from an executor job.
         """
         if self._jwt and auth.jwt_seconds_left(self._jwt) > JWT_REFRESH_MARGIN:
             return self._jwt
@@ -55,7 +55,7 @@ class PhilipsAirplusData:
         return self._jwt
 
     def get_device_list(self) -> list[dict]:
-        """Return the account's bound devices. Blocking — call from an executor."""
+        """Return the account's bound devices. Blocking: call from an executor."""
         return auth.get_device_list(self.get_jwt())
 
 
@@ -64,22 +64,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     user_id = entry.data[CONF_USER_ID]
     msecret = entry.data.get(CONF_MSECRET)
     if not msecret:
-        # Pre-0.2.0 entries only stored user_id (msecret was still hardcoded
-        # in the integration). Trigger reauth instead of a raw KeyError so
-        # the user gets the normal "re-authenticate" prompt, which now walks
-        # them through the one-time APK upload to backfill it.
-        raise ConfigEntryAuthFailed("Missing msecret — re-authentication required")
+        # Entries from before 0.2.0 have no msecret. Reauth asks the user for the
+        # APK once and stores it.
+        raise ConfigEntryAuthFailed("Missing msecret, re-authentication required")
     data = PhilipsAirplusData(hass, user_id, msecret)
 
-    # Auth check (signed getToken -> JWT). A failure here is a credential
-    # problem -> reauth, not a retry.
+    # Auth check (signed getToken -> JWT). Every failure starts a reauth, also a
+    # network outage: get_jwt does not tell the two apart.
     try:
         jwt = await hass.async_add_executor_job(data.get_jwt)
     except Exception as err:  # noqa: BLE001
         _LOGGER.warning("Philips Air+: auth failed for user %s: %s", user_id[:8], err)
         raise ConfigEntryAuthFailed(f"Philips Air+ authentication failed: {err}") from err
 
-    # Discover devices. A failure here is usually transient (503 LB) -> retry.
+    # Discover devices. A failure here is usually temporary (503), so HA retries.
     try:
         devices = await hass.async_add_executor_job(lambda: auth.get_device_list(jwt))
     except Exception as err:  # noqa: BLE001

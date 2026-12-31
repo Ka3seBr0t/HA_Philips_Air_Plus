@@ -1,15 +1,14 @@
 """Per-device MQTT-over-WSS connection to the Philips Air+ AWS IoT device shadow.
 
-Each device gets its own paho 2.x websocket client. The SigV4 WSS URL from
-``mqttInfo`` is **single-use** (one connection per URL, 1h validity) and the
-``client_id`` rotates per call, so every (re)connect re-fetches ``mqttInfo`` and
-builds a brand-new paho client. We disable paho's built-in auto-reconnect (it
-would reuse the expired URL) and drive reconnect ourselves with backoff.
+Each device gets its own paho websocket client. The WSS URL from ``mqttInfo``
+works for one connection only and the ``client_id`` changes with every call, so
+each (re)connect fetches ``mqttInfo`` again and builds a new client. paho's own
+reconnect would reuse the old URL. It is turned off, and this module reconnects
+with a growing delay instead.
 
-paho runs its network loop in its own thread; ``on_message`` fires there. We
-bridge to the HA asyncio loop with ``hass.loop.call_soon_threadsafe``. Commands
-from entities run on the HA loop and call ``client.publish`` directly (paho
-publish is thread-safe and non-blocking — it queues to the network thread).
+paho runs its network loop and the ``on_*`` callbacks in its own thread. They hand
+over to the HA loop with ``call_soon_threadsafe``. Commands run on the HA loop and
+call ``client.publish``, which is thread-safe and does not wait for the network.
 """
 from __future__ import annotations
 
@@ -40,7 +39,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class DeviceConnection:
-    """One persistent MQTT-over-WSS connection to one fan's device shadow."""
+    """One persistent MQTT-over-WSS connection to one device's shadow."""
 
     def __init__(self, hass, device_id, coordinator, auth_data):
         self.hass = hass
@@ -69,7 +68,7 @@ class DeviceConnection:
 
     # ------------------------------------------------------------------ connect
     async def async_connect(self) -> bool:
-        """Connect unless already connected; keeps retrying in the background on failure."""
+        """Connect unless already connected. On failure, keep retrying in the background."""
         async with self._connect_lock:
             if self._stopping:
                 return False
@@ -104,12 +103,11 @@ class DeviceConnection:
             clean_session=True,
             reconnect_on_failure=False,   # we manage reconnect (URL is single-use)
         )
-        # HA's shared, pre-built client SSL context (verifies certs). paho's own
-        # tls_set() loads the CA store synchronously and blocks the event loop.
+        # HA's shared SSL context, which verifies certificates. paho's tls_set()
+        # would load the CA files here and block the event loop.
         client.tls_set_context(client_context())
 
-        # paho adds an Origin header by default; AWS IoT rejects unknown headers,
-        # so strip it (mirrors the verified control_test scaffold).
+        # paho adds an Origin header, which AWS IoT rejects.
         def _strip_origin(headers):
             headers.pop("Origin", None)
             return headers
@@ -153,7 +151,7 @@ class DeviceConnection:
         if self.device_id not in info:
             raise RuntimeError(f"mqttInfo returned no entry for {self.device_id}")
         mi = info[self.device_id]
-        # mqttInfo provides host+path separately; endpoint is the full wss URL.
+        # ``endpoint`` is the broker's host name, ``path`` the signed part of the URL.
         return {
             "endpoint": mi.get("endpoint") or mi["host"],
             "path": mi["path"],
@@ -185,8 +183,7 @@ class DeviceConnection:
         self.coordinator.set_connection_state(connected=True)
 
     def request_shadow_get(self) -> None:
-        """Publish shadow/get to pull current reported state. paho publish is
-        thread-safe/non-blocking; callable from the HA loop or the paho thread."""
+        """Request the current state. Can be called from the HA loop and the paho thread."""
         if self._client is None or not self._connected:
             return
         self._client.publish(self._topic_get, "{}", qos=1)
@@ -204,11 +201,13 @@ class DeviceConnection:
             return
         was = self._connected
         self._connected = False
-        rc = args[0] if args else kwargs.get("reason_code", "?")
+        # Callback API v2 passes (disconnect_flags, reason_code, properties).
+        rc = args[1] if len(args) > 1 else kwargs.get("reason_code", "?")
         _LOGGER.info("Philips Air+ %s: disconnected rc=%s", self.device_id, rc)
         self.coordinator.set_connection_state(connected=False)
-        # rc 128 = another client connected with same client_id (the phone app).
-        # In any case, the single-use URL is now consumed -> fetch a fresh one.
+        # The reason does not tell why the broker closed the connection: paho reports
+        # every lost connection as 128 "Unspecified error". The URL is used up, so
+        # reconnecting needs a new one.
         if was and not self._stopping:
             self._schedule_reconnect()
 
@@ -225,8 +224,8 @@ class DeviceConnection:
             _LOGGER.warning("Philips Air+ %s: shadow/get rejected: %s", self.device_id, pl)
             return
         elif topic.endswith("/update/accepted"):
-            # accepted carries desired or reported delta; not a full state. Ignore;
-            # the following /update/documents delivers the merged reported state.
+            # Only contains the changed values. The full state follows on
+            # /update/documents.
             return
         elif topic.endswith("/update/rejected"):
             _LOGGER.warning("Philips Air+ %s: shadow/update rejected: %s", self.device_id, pl)
@@ -241,17 +240,17 @@ class DeviceConnection:
 
     # -------------------------------------------------------------- loop bridge
     def _push_reported(self, reported: dict):
-        """Called from the paho network thread; hop to the HA loop."""
+        """Called from the paho network thread: hand over to the HA loop."""
         loop = self.hass.loop
         loop.call_soon_threadsafe(self._dispatch_reported, reported)
 
     def _dispatch_reported(self, reported: dict):
-        """Runs on the HA loop: feed the coordinator and update entities."""
+        """Runs on the HA loop: update the coordinator and its entities."""
         self.coordinator.threadsafe_set_data(reported)
 
     # -------------------------------------------------------------- commands (HA loop)
     async def async_set_desired(self, desired: dict) -> None:
-        """Publish a desired-state patch to the shadow (turn on/off, set speed, ...)."""
+        """Send a command: write ``desired`` values to the shadow."""
         if not self._connected:
             await self.async_connect()
         if not self._connected or self._client is None:
@@ -259,14 +258,13 @@ class DeviceConnection:
             raise HomeAssistantError(f"Philips Air+ {self.device_id} not connected")
         payload = json.dumps({"state": {"desired": desired}})
         _LOGGER.debug("Philips Air+ %s: publish desired %s", self.device_id, payload)
-        # paho publish is thread-safe and non-blocking; safe to call from the loop.
         info = self._client.publish(self._topic_update, payload, qos=1)
-        # Don't wait for PUBACK here — the device echoes reported via /update/documents,
-        # which updates the coordinator and reflects in the entity state.
+        # No need to wait: the entity state changes once the device reports the new
+        # values on /update/documents.
 
     # -------------------------------------------------------------- reconnect / shutdown
     def _schedule_reconnect(self):
-        """Threadsafe: start the reconnect loop unless it is already running."""
+        """Thread-safe: start the reconnect loop unless it is already running."""
         self.hass.loop.call_soon_threadsafe(self._start_reconnect)
 
     def _start_reconnect(self):

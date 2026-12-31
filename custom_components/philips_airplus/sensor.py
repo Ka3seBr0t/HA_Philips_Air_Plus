@@ -7,9 +7,8 @@
   * air quality, climate and filter values (REPORTED_SENSORS below): created only
     on devices that report the code
 
-The timer countdown (D03211) is **read-only**: writing it is ignored by the
-device (it sets the value itself when the timer is activated via D03110). So
-it is exposed as a sensor, not a Number.
+D03211 is a sensor because the device ignores writes to it. The timer is set
+through D03110, see number.py.
 """
 from __future__ import annotations
 

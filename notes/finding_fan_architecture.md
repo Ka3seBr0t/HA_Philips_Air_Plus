@@ -1,5 +1,8 @@
 # Befund: Die CX3550-Lüfter nutzen eine NEUERE Cloud-Architektur
 
+> Entwicklungsnotiz vom Anfang der Analyse. Die hier offenen Punkte sind gelöst,
+> siehe `auth_refresh.md`. Gebraucht wird nur das Air-Matters-Backend.
+
 Stand 2026-06-26. Quelle: Pi-hole-DNS-Log (v6) vom lokalen Pi-hole + direkte
 Endpunkt-Tests mit dem Air+-Gigya-Token.
 
@@ -12,7 +15,7 @@ Referenz-Integrationen (`renaudallard/...homeid`, `ShorMeneses/philips-airplus`)
 > Gigya-OIDC-Bearer-Token → `prod.eu-da.iot.versuni.com/api/da/user/self/device`
 > → AWS-IoT WSS mit Custom Authorizer.
 
-Für **dieses Konto** ist dieser Pfad leer (0 Geräte) — verifiziert. Die Lüfter
+Für **dieses Konto** ist dieser Pfad leer (0 Geräte, verifiziert). Die Lüfter
 laufen über einen **neueren Pfad**, den die App (laut Pi-hole) tatsächlich nutzt.
 
 ## Belege (Pi-hole + Endpunkt-Tests)
@@ -46,7 +49,7 @@ neues Topic-/Property-Schema).
 
 ## Was für den Bau noch fehlt (nur per App-Mitschnitt / Method B zu kriegen)
 
-1. **Cognito Identity Pool ID** (eu-west-1) + Login-Provider-Key — steckt in der App.
+1. **Cognito Identity Pool ID** (eu-west-1) + Login-Provider-Key, steckt in der App.
 2. Der echte **Geräte-Listen-Endpunkt** + Pfad auf `www.api.air.philips.com`.
 3. Der/die **thingName(s)** der Lüfter.
 4. Der **AWS-IoT-Endpoint** + Auth (SigV4 vs Authorizer) + Topic-Schema.
@@ -66,7 +69,7 @@ rootbaren Emulator + frida, oder gerootetes Gerät.
 Aus `base.apk` (vom S26 per adb gezogen, reine String-Analyse, kein Decompiler):
 
 **Die App bündelt ZWEI Clouds:**
-1. **Air-Matters-Backend (gaoda-SDK)** — Geräte-Verwaltung/Liste/MQTT-Info:
+1. **Air-Matters-Backend (gaoda-SDK)**: Geräte-Verwaltung/Liste/MQTT-Info:
    Host **`data.air-matters.com`**, API `enduser/*`:
    - `enduser/login/`, `enduser/getToken/`, `enduser/v2/getToken/` → **eigener
      Air-Matters-Token** (NICHT der Philips/Gigya-Token!)
@@ -74,7 +77,7 @@ Aus `base.apk` (vom S26 per adb gezogen, reine String-Analyse, kein Decompiler):
    - **`enduser/mqttInfo/` / `enduser/v2/mqttInfo/`** ← der Jackpot: Broker + Thing +
      Credentials fürs MQTT-Control
    - `enduser/bindDevice/`, `enduser/share/*`, `enduser/grantDevice/` …
-2. **Versuni DaConnect-SDK** (`com.philips.cl.daconnect`) — das eigentliche Control:
+2. **Versuni DaConnect-SDK** (`com.philips.cl.daconnect`): das eigentliche Control:
    gleiches **Shadow/NCP-Port-Modell** wie die bekannten Integrationen
    (`DaMqttClient`, `DeviceShadowDocument`, `Port/PortCommandName/Direction`,
    `NcpStatusCode`). REST: `air.prod.eu-da.iot.versuni.com/api` (Gigya-Bearer → 403),

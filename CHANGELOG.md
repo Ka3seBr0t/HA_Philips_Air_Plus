@@ -11,10 +11,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - READMEs describe all supported device types, not only the CX3550 fan.
+- Clearer texts in the setup dialog. A failed sign-in no longer blames the APK
+  region, it is often just the internet connection.
+- Comments and docs reworded and checked against the code.
 
 ### Fixed
 - The device name of classic purifiers is now masked in the debug log and in
   diagnostics.
+- The disconnect log message showed paho's flags instead of the reason.
+- README: signing in again is only requested when the integration starts, not
+  while it is running. `rc 128` does not prove that the phone app disconnected HA.
 
 ## [0.4.0] - 2026-12-31
 
@@ -100,14 +106,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (256²/512², transparent background) plus the original `source.png`. Shown
   at repo root for the README logo, and duplicated into
   `custom_components/philips_airplus/brand/` so the icon shows up directly
-  in the Home Assistant UI (local brand images, supported since HA 2026.3.0
-  — no `home-assistant/brands` submission needed).
+  in the Home Assistant UI (local brand images, supported since HA 2026.3.0,
+  no `home-assistant/brands` submission needed).
 - German README (`README.de.md`) alongside the English one, with a
   language-switcher link at the top of each.
 - "Open in HACS" badge in the README for one-click repository setup.
 
 ### Changed
-- Fan `preset_mode` display is now localized via `translation_key` — shows
+- Fan `preset_mode` display is now localized via `translation_key`. It shows
   "Sleep"/"Natural breeze" (EN) or "Schlafen"/"Natürliche Brise" (DE) in the
   UI while the underlying `preset_mode` values used in automations/scripts
   stay the stable `sleep`/`natural` strings.
@@ -148,7 +154,7 @@ Initial public release.
 - Email + OTP setup flow: upload your own Philips Air+ APK (mSecret extracted
   locally via `apk_extract.py`, never committed to the repo), sign in with
   email + one-time code (`oneid_login.py` derives the gaoda `user_id` directly
-  from the Gigya OTP login response — no OAuth/PKCE dance needed).
+  from the Gigya OTP login response, no OAuth/PKCE needed).
 - `fan`, `switch` (beep, timer), `sensor` (timer remaining, RSSI, uptime,
   free memory) entities for the CX3550/01, driven by a persistent
   MQTT-over-WSS device-shadow connection.

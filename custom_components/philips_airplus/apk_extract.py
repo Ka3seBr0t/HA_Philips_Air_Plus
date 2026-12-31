@@ -1,18 +1,14 @@
 """Extract the gaoda ``mSecret`` from the user's own Philips Air+ APK.
 
-Stdlib only (``zipfile`` + ``re``) — no androguard/decompiler needed. The
-mSecret has the self-unique format ``a_``+32 hex chars, so a plain regex over
-the dex bytecode is sufficient and unambiguous (verified against a real APK:
-0.03s, exactly one hit). A bare ``[0-9a-f]{32}`` would be ambiguous (dozens of
-candidates in the same APK) — the ``a_`` prefix is what makes this reliable.
+Uses only the standard library, no decompiler. The mSecret has the format ``a_``
+plus 32 hex characters, so a regex over the dex files finds it: exactly one hit in
+the real APK this was tested with. Without the ``a_`` prefix there would be dozens
+of candidates.
 
-Handles both a plain ``.apk`` and ``.apkm``/``.xapk`` split-APK bundles
-(themselves a zip containing several ``*.apk`` members — e.g. what APKMirror
-serves for multi-arch/language builds) by descending one level into any
-nested ``*.apk`` member.
+Accepts a plain ``.apk`` and ``.apkm``/``.xapk`` bundles, which are zip files with
+several ``*.apk`` members. Nested ``*.apk`` members are searched as well.
 
-The APK is never modified or kept beyond this call — the caller (config flow)
-is responsible for extracting from a temporary upload and discarding it.
+The APK is only read. The config flow deletes the uploaded file afterwards.
 """
 from __future__ import annotations
 
@@ -32,7 +28,7 @@ def _scan_dex_members(zf: zipfile.ZipFile, hits: set[str]) -> None:
         if name.endswith(".dex"):
             hits.update(m.decode() for m in _MSECRET_RE.findall(zf.read(name)))
         elif name.endswith(".apk"):
-            # .apkm/.xapk bundle: descend one level into the nested split APK.
+            # .apkm/.xapk bundle: search the nested APK too.
             try:
                 with zipfile.ZipFile(io.BytesIO(zf.read(name))) as inner:
                     _scan_dex_members(inner, hits)
@@ -43,8 +39,8 @@ def _scan_dex_members(zf: zipfile.ZipFile, hits: set[str]) -> None:
 def extract_msecret(apk_path: str) -> str:
     """Return the unique mSecret string found in the given APK or bundle.
 
-    Raises ApkExtractError if none or more than one candidate is found (wrong
-    app, corrupt file, or an APK variant this heuristic doesn't handle).
+    Raises ApkExtractError unless exactly one candidate is found (wrong app,
+    corrupt file, or an APK variant that is not supported).
     """
     hits: set[str] = set()
     try:
@@ -55,8 +51,8 @@ def extract_msecret(apk_path: str) -> str:
 
     if not hits:
         raise ApkExtractError(
-            "No mSecret found — wrong app, or an APK variant this doesn't "
-            "handle. Try the base APK from your own device (adb pull) instead "
+            "No mSecret found: wrong app, or an APK variant that is not "
+            "supported. Try the base APK from your own device (adb pull) instead "
             "of a split/config-only download."
         )
     if len(hits) > 1:
@@ -65,14 +61,11 @@ def extract_msecret(apk_path: str) -> str:
 
 
 if __name__ == "__main__":
-    # ponytail: one runnable, fixture-free self-check for the parsing logic
-    # (the actual risk here — ambiguity/format handling) using synthetic
-    # in-memory zips, so it works without a real APK on hand.
+    # Self-check of the parsing with generated zip files, no real APK needed.
     import tempfile
     from pathlib import Path
 
-    # Fake, format-only values — never the real mSecret (this file ships in
-    # the repo; the real value must never appear in source control).
+    # Made-up values in the right format. The real mSecret must never appear here.
     GOOD = "a_" + "c0ffee00" * 4
     OTHER = "a_" + "deadbeef" * 4
 

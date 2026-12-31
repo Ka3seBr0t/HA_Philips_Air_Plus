@@ -1,10 +1,8 @@
-"""Number platform for Philips Air+ (CX3550/01).
+"""Number platform for Philips Air+: auto-off timer duration in hours.
 
-  * timer  D03110  auto-off timer duration in HOURS (0 = off, 1..12h)
-
-The device encodes the duration directly in D03110 as (hours + 1): 2=1h .. 13=12h,
-0=off. Writing it both activates and sizes the timer; the remaining-minutes
-countdown (D03211) is read-only and exposed as a sensor (see sensor.py).
+The device stores the duration in D03110 as hours + 1 (2 = 1 h .. 13 = 12 h), 0 is
+off. Writing it also starts the timer. The remaining minutes (D03211) are read-only
+and shown by a sensor.
 """
 from __future__ import annotations
 
@@ -87,8 +85,7 @@ class PhilipsAirplusTimerNumber(CoordinatorEntity, NumberEntity):
             code = int(rep.get(D_TIMER_ACT))
         except (TypeError, ValueError):
             return None
-        # 0 = off; valid on-codes are 2..13 (1..12h). Code 1 is out of range
-        # (the device coerces it), so treat anything < 2 as off.
+        # Code 1 is not valid (the device changes it to 2), so below 2 means off.
         return 0 if code < 2 else code - TIMER_CODE_OFFSET
 
     async def async_set_native_value(self, value: float) -> None:

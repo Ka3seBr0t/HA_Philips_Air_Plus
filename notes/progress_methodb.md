@@ -1,4 +1,7 @@
-# Method B — Fortschritts-Log
+# Method B: Fortschritts-Log
+
+> Entwicklungsnotiz, abgeschlossen. Das Ergebnis steht in `auth_refresh.md` und
+> `properties.md`.
 
 Stand: 2026-06-26
 
@@ -47,11 +50,11 @@ Baustein ist der gerätespezifische `thingName` (`da-<uuid>`) + die Property-Map
   - `adb devices -l` → `<serial>  device  product:m3qxeea model:SM-S948B ...`
   - (vorher: `unauthorized` → nach Bestätigung: `device`).
 
-### 5. HTTP Toolkit verbinden — OFFEN / blockiert
+### 5. HTTP Toolkit verbinden (damals blockiert)
 - HTTP Toolkit installiert; PATH gesetzt nach vollständigem Neustart von HTTP Toolkit.
 - **Aktuell hängts:** die HTTP-Interception kommt nicht zustande (Nutzer-Rückmeldung
   „geht nicht, weil ich nicht http interception [habe/rd]“). Genauer Zustand noch
-  unklar — muss geklärt werden (siehe „Nächste Schritte“).
+  unklar, muss geklärt werden (siehe „Nächste Schritte“).
 
 ## Nächste Schritte
 

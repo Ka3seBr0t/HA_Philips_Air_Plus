@@ -71,6 +71,14 @@ async def until(condition):
             await asyncio.sleep(0.005)
 
 
+async def test_disconnect_log_shows_the_reason(make, caplog):
+    caplog.set_level("INFO", logger=dc.__name__)
+    connection = make("ok")
+    assert await connection.async_connect()
+    FakeClient.made[0].drop()
+    assert "disconnected rc=128" in caplog.text
+
+
 async def test_retries_until_connected(make):
     connection = make("refuse", "rejected", "silent", "refuse", "refuse", "ok")
     assert not await connection.async_connect()

@@ -1,28 +1,23 @@
 """Email + OTP login for the Philips HomeID / Gigya backend.
 
-Live-verified against a real account (2026-07-02): no OAuth/PKCE dance is
-needed. Two stateless calls are enough:
+Two calls are enough, no OAuth/PKCE (verified with a real account, 2026-07-02):
 
     POST accounts.auth.otp.email.sendCode  {email}        -> vToken
     POST accounts.auth.otp.email.login     {email, code, vToken}  -> UID
 
-``UID`` from the second response *is* the gaoda/air-matters ``user_id`` that
-``airmatters_auth.get_jwt`` needs (confirmed live: signing with this UID and
-calling deviceList returned the account's real fans). The OIDC/PKCE token
-exchange some reference integrations use (``/authorize`` -> ``/token`` ->
-``/user/self/get-id``) is NOT needed for this and was live-tested to return a
-*different*, wrong id (a Versuni-side UUID that gaoda's deviceList rejects
-with zero devices) — so it is deliberately not implemented here.
+The ``UID`` in the second response is the gaoda/air-matters ``user_id`` that
+``airmatters_auth.get_jwt`` needs. Other integrations use an OIDC/PKCE exchange
+(``/authorize`` -> ``/token`` -> ``/user/self/get-id``). That returns a different
+id, with which gaoda's deviceList is empty, so it is not used here.
 
-No session/cookies need to be carried between the two calls — each is
-self-contained given the vToken.
+The ``vToken`` is all that links the two calls. No cookies are needed.
 """
 from __future__ import annotations
 
 import requests
 
 GIGYA_API_URL = "https://cdc.accounts.home.id"
-GIGYA_API_KEY = "4_JGZWlP8eQHpEqkvQElolbA"  # identifier, not a secret — see airmatters_auth.py docstring
+GIGYA_API_KEY = "4_JGZWlP8eQHpEqkvQElolbA"  # identifies the app, not a secret
 
 _TIMEOUT = 30
 
@@ -61,7 +56,7 @@ def verify_otp(email: str, code: str, vtoken: str) -> str:
     error_code = data.get("errorCode", -1)
     if error_code == 206001:
         raise OneIdError(
-            "Account pending registration — sign in once in the official "
+            "Account pending registration: sign in once in the official "
             "Philips app first, then retry."
         )
     if error_code != 0:
@@ -73,10 +68,7 @@ def verify_otp(email: str, code: str, vtoken: str) -> str:
 
 
 if __name__ == "__main__":
-    # ponytail: the gaoda user_id mapping itself was proven live in-session
-    # (not regression-testable offline) — but the error-branch handling here
-    # (206001 / generic errorCode / missing field) IS local logic that can
-    # break silently, so it gets a mocked-response self-check.
+    # Offline self-check of the error handling with made-up responses.
     from unittest.mock import patch
 
     class _FakeResponse:

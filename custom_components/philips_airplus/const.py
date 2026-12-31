@@ -21,16 +21,16 @@ DOMAIN = "philips_airplus"
 CONF_USER_ID = "user_id"  # the OneID/gaoda user id (hex), PHILIPS:<user_id> is the signing username
 CONF_MSECRET = "msecret"  # gaoda HMAC signing secret, extracted from the user's own APK
 CONF_EMAIL = "email"  # Philips account email (display only; user_id is what's used at runtime)
-CONF_DEVICES = "devices"  # optional explicit device ids; auto-discovered if absent
+CONF_DEVICES = "devices"  # unused, devices are always discovered via deviceList
 
 # Defaults / limits
 JWT_REFRESH_MARGIN = 24 * 3600  # refresh the 7-day JWT when <1 day remains
 
 # ---- D-code property map (verified against a physical CX3550/01, 2026-06-27) ----
-# Shadow reported/desired codes. See notes/properties.md §3e.
+# Codes in the shadow's reported/desired state. See notes/properties.md §3e.
 D_POWER = "D03102"        # power flag  0=off / 1=on
 D_SPEED = "D0310D"        # fan level   0..3  (manual speed)
-D_MODE = "D0310C"         # mode preset 1/2/3=stufe, 17=sleep, 130=natural (echoes -126)
+D_MODE = "D0310C"         # mode preset 1/2/3=speed, 17=sleep, 130=natural (echoes -126)
 D_OSCILLATE = "D0320F"    # oscillation 23040=on / 0=off
 D_BEEP = "D03130"         # key-beep    0=off / 100=on
 D_TIMER_ACT = "D03110"    # timer: 0=off, else hours+1 (2=1h .. 13=12h)
@@ -63,20 +63,19 @@ D_RUNTIME = "Runtime"
 D_FREE_MEMORY = "free_memory"
 D_CONNECT_TYPE = "ConnectType"
 
-# Oscillation: the device REPORTS 23040 (=0x5A00 = 90<<8) when swinging and 0
-# when still, but to TURN IT ON you must WRITE the angle in degrees (90). Writing
-# 23040 is rejected (reported snaps back to 0). 0 writes to off. Read = != 0.
+# Oscillation is written and reported differently: write 90 (the angle in degrees)
+# to turn it on, 0 to turn it off. The device then reports 23040 (90 << 8) or 0.
+# Writing 23040 turns it off. When reading, anything but 0 counts as on.
 OSC_ON_WRITE = 90
 OSC_OFF = 0
 OSC_ON_REPORTED = 23040  # read-back value when oscillating (90 deg)
 BEEP_ON = 100
 BEEP_OFF = 0
-TIMER_ON = 2   # writing D03110=2 = a 1h timer (the device's "just activate" default)
+TIMER_ON = 2   # the on switch writes a 1 h timer
 TIMER_OFF = 0
-# Timer DURATION is encoded directly in D03110: code = hours + 1 (2=1h .. 13=12h),
-# 0 = off. Verified by shadow write + read-back 2026-07-04 (D03110=13 -> D03211=720
-# min; D03211 = 60*(D03110-1)). The remaining-minutes countdown D03211 is read-only;
-# the duration is set only through D03110.
+# D03110 holds the timer duration: hours + 1 (2 = 1 h .. 13 = 12 h), 0 = off.
+# Verified on 2026-07-04 by writing 13 and reading back D03211 = 720 minutes.
+# D03211 is the remaining time and read-only.
 TIMER_HOURS_MIN = 0    # 0 h = off
 TIMER_HOURS_MAX = 12   # firmware accepts more (24 -> 23h), but the app caps at 12h
 TIMER_CODE_OFFSET = 1  # D03110 = hours + TIMER_CODE_OFFSET  (for hours >= 1)
@@ -101,12 +100,10 @@ RECONNECT_MIN = 2
 RECONNECT_MAX = 300
 CONNACK_TIMEOUT = 15  # seconds to wait for the broker to accept a connection
 
-# Reconcile poll: republish shadow/get on this cadence so device-side changes
-# (physical buttons on the unit, or a push missed while reconnecting) surface in HA.
-# The device writes physical changes to its shadow reported state (the Philips app
-# sees them) but doesn't reliably push /update/documents to us; a periodic get pulls
-# the current reported state. ponytail: 30s reconcile knob — raise if laggy, lower to
-# spare the cloud. Publishing get on the live socket is cheap (no re-auth, no new URL).
+# Ask for the full device state every REFRESH_INTERVAL seconds. Changes made on the
+# device itself (buttons) reach the shadow, but the push to us is not reliable. A
+# lower value shows them sooner, a higher one sends fewer requests. The request uses
+# the open connection, so it needs no new token or URL.
 REFRESH_INTERVAL = 30
 
 # Sensor native units

@@ -2,11 +2,11 @@
 
 CONFIG-category switches, depending on the model (see models.py):
   * beep           D03130  100=on / 0=off  (key-tone on button press)
-  * timer          D03110    2=on / 0=off  (activate the auto-off timer)
+  * timer          D03110  on writes 2 (1 h), off writes 0; any value but 0 = on
   * child/pet lock D03103    1=on / 0=off
 
-The remaining timer minutes (D03211) is a read-only countdown, exposed as a
-sensor (see sensor.py) — it is not settable (writes are ignored by the device).
+The duration is set in number.py. The remaining minutes (D03211) are read-only and
+shown by a sensor.
 """
 from __future__ import annotations
 
@@ -109,7 +109,7 @@ class PhilipsAirplusBeepSwitch(_AirplusSwitch):
 
 
 class PhilipsAirplusTimerSwitch(_AirplusSwitch):
-    """Auto-off timer activate (D03110). The countdown lives in sensor.py."""
+    """Auto-off timer on/off (D03110)."""
 
     _attr_translation_key = "timer"
 
@@ -119,8 +119,7 @@ class PhilipsAirplusTimerSwitch(_AirplusSwitch):
 
     @property
     def is_on(self) -> bool:
-        # Any non-zero D03110 = timer running (2=1h .. 13=12h); the Number entity
-        # sets the duration, so match on != off rather than the 1h default value.
+        # The number entity can set other durations than the 1 h this switch writes.
         return self._int(D_TIMER_ACT) != TIMER_OFF
 
     async def async_turn_on(self, **kwargs) -> None:
