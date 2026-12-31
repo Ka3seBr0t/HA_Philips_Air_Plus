@@ -1,10 +1,11 @@
-"""Sensor platform for Philips Air+ (CX3550/01).
+"""Sensor platform for Philips Air+.
 
   * timer_remaining   D03211  minutes (read-only countdown of the auto-off timer)
   * rssi              rssi    dBm   (DIAGNOSTIC, disabled by default)
   * runtime           Runtime seconds (DIAGNOSTIC, disabled by default)
   * free_memory       free_memory bytes (DIAGNOSTIC, disabled by default)
-  * temperature       D03224  °C/10 (heaters only, e.g. CX3120)
+  * air quality, climate and filter values (REPORTED_SENSORS below): created only
+    on devices that report the code
 
 The timer countdown (D03211) is **read-only**: writing it is ignored by the
 device (it sets the value itself when the timer is activated via D03110). So
@@ -12,13 +13,20 @@ it is exposed as a sensor, not a Number.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+from functools import partial
+from typing import Any
+
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
+    SensorEntityDescription,
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+    PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     UnitOfInformation,
     UnitOfTemperature,
@@ -31,18 +39,96 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    D_ALLERGEN,
     D_FREE_MEMORY,
+    D_GAS,
+    D_HEPA,
+    D_HEPA_TOTAL,
+    D_HUMIDITY,
+    D_PM25,
+    D_PREFILTER,
+    D_PREFILTER_TOTAL,
     D_RSSI,
     D_RUNTIME,
     D_TEMPERATURE,
     D_TIMER_MIN,
+    D_WICK,
+    D_WICK_TOTAL,
     DOMAIN,
-    HEATER_MODELS,
     MANUFACTURER,
     MODEL_CX3550,
 )
 from .coordinator import PhilipsAirplusCoordinator
-from .purifier import async_filterlog_entities, is_purifier, purifier_sensors
+from .entity import async_add_when_reported
+from .models import get_profile, is_classic_purifier
+from .purifier import async_filterlog_entities, purifier_sensors
+
+
+@dataclass(frozen=True, kw_only=True)
+class AirplusSensorDescription(SensorEntityDescription):
+    """A sensor backed by one D-code; ``key`` is the unique_id suffix."""
+
+    code: str
+    scale: float | None = None  # native value = reported value * scale
+    total_code: str | None = None  # filters: code of the full lifetime in hours
+
+
+def _filter(key: str, code: str, total_code: str) -> AirplusSensorDescription:
+    return AirplusSensorDescription(
+        key=key,
+        translation_key=key,
+        code=code,
+        total_code=total_code,
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:air-filter",
+    )
+
+
+REPORTED_SENSORS = (
+    AirplusSensorDescription(
+        key="temperature",
+        code=D_TEMPERATURE,
+        scale=0.1,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+    ),
+    AirplusSensorDescription(
+        key="humidity",
+        code=D_HUMIDITY,
+        device_class=SensorDeviceClass.HUMIDITY,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    AirplusSensorDescription(
+        key="pm25",
+        translation_key="pm25",
+        code=D_PM25,
+        device_class=SensorDeviceClass.PM25,
+        native_unit_of_measurement=CONCENTRATION_MICROGRAMS_PER_CUBIC_METER,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    AirplusSensorDescription(
+        key="allergen_index",
+        translation_key="allergen_index",
+        code=D_ALLERGEN,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:flower-pollen",
+    ),
+    AirplusSensorDescription(
+        key="gas_index",
+        translation_key="gas_index",
+        code=D_GAS,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:molecule",
+    ),
+    _filter("prefilter_clean", D_PREFILTER, D_PREFILTER_TOTAL),
+    _filter("hepa_filter_left", D_HEPA, D_HEPA_TOTAL),
+    _filter("wick_filter_left", D_WICK, D_WICK_TOTAL),
+)
 
 
 async def async_setup_entry(
@@ -50,7 +136,7 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
-        if is_purifier(coordinator):
+        if is_classic_purifier(coordinator.device_info):
             async_add_entities(
                 purifier_sensors(coordinator)
                 + await async_filterlog_entities(hass, coordinator, "sensor")
@@ -62,16 +148,22 @@ async def async_setup_entry(
             )
             continue
         entities = [
-            PhilipsAirplusTimerRemaining(coordinator),
             PhilipsAirplusRssiSensor(coordinator),
             PhilipsAirplusRuntimeSensor(coordinator),
             PhilipsAirplusFreeMemorySensor(coordinator),
         ]
-        # Only heaters (e.g. CX3120) report a room temperature.
-        model = (coordinator.device_info or {}).get("modelid") or ""
-        if model.startswith(HEATER_MODELS) or D_TEMPERATURE in (coordinator.data or {}):
-            entities.append(PhilipsAirplusTemperatureSensor(coordinator))
+        if get_profile(coordinator.device_info).timer:
+            entities.append(PhilipsAirplusTimerRemaining(coordinator))
         async_add_entities(entities)
+        async_add_when_reported(
+            entry,
+            coordinator,
+            async_add_entities,
+            {
+                desc.code: partial(PhilipsAirplusReportedSensor, coordinator, desc)
+                for desc in REPORTED_SENSORS
+            },
+        )
 
 
 class _AirplusSensor(CoordinatorEntity, SensorEntity):
@@ -184,21 +276,25 @@ class PhilipsAirplusFreeMemorySensor(_AirplusSensor):
         return self._num(D_FREE_MEMORY)
 
 
-class PhilipsAirplusTemperatureSensor(_AirplusSensor):
-    """Room temperature measured by the heater (D03224, tenths of a degree C)."""
+class PhilipsAirplusReportedSensor(_AirplusSensor):
+    """A D-code sensor that only exists on devices reporting its code."""
 
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 1
+    entity_description: AirplusSensorDescription
 
-    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+    def __init__(
+        self, coordinator: PhilipsAirplusCoordinator, description: AirplusSensorDescription
+    ) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.device_id}_temperature"
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.device_id}_{description.key}"
 
     @property
-    def native_value(self):
-        value = self._num(D_TEMPERATURE)
-        if value is None:
-            return None
-        return value / 10
+    def native_value(self) -> float | int | None:
+        value = self._num(self.entity_description.code)
+        scale = self.entity_description.scale
+        return value if value is None or scale is None else round(value * scale, 1)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        total_code = self.entity_description.total_code
+        return {"total_hours": self._num(total_code)} if total_code else None

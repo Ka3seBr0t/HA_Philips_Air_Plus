@@ -1,4 +1,4 @@
-# Philips Air+ (CX3550/01) für Home Assistant
+# Philips Air+ für Home Assistant
 
 [🇬🇧 English](README.md) | 🇩🇪 Deutsch
 
@@ -71,6 +71,9 @@ füg es manuell als HACS-Custom-Repository hinzu, oder kopier
      die immer die aktuelle Version listet. Die Integration liest nur
      Text-Strings aus der Datei — sie führt sie nie aus — aber das eigene
      Gerät ist trotzdem die vertrauenswürdigste Quelle.
+   - **iPhone-Nutzer:** Die APK ist nur eine Datei, die einmal hochgeladen
+     wird. Ein Android-Gerät ist nicht nötig: am Computer im Browser
+     herunterladen und die iOS-App mit demselben Philips-Konto weiter nutzen.
 2. **Gib deine Philips-Konto-E-Mail ein.** Du bekommst einen 6-stelligen
    Code per E-Mail.
 3. **Gib den Code ein.** Die Integration meldet sich an, entdeckt deine
@@ -96,13 +99,44 @@ Alle Steuer-Writes sind an einem physischen CX3550/01 verifiziert: An/Aus,
 Stufe 1/2/3, Schlafen-/Natürlich-Presets, Oszillation, Piepton, Timer An/Aus
 und -Dauer.
 
-## Luftreiniger (AC-Serie)
+## Weitere Modelle
 
-Luftreiniger der AC-Serie, die in der Air+-App eingebunden sind (verifiziert:
-**AC2889/10**), laufen über dasselbe Cloud-Backend und werden automatisch
-erkannt (Modell-ID beginnt mit `AC`). Ihr Shadow nutzt die klassischen
-Philips-Luftreiniger-Schlüssel (`pwr`, `mode`, `om`, `pm25`, `iaql`,
-`fltsts*`, …) statt D-Codes und bekommt deshalb eigene Entitäten:
+Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
+
+| Modelle | Haupt-Entität | Stand |
+|---|---|---|
+| CX3550 | `fan` | verifiziert |
+| Heizlüfter CX3120, CX5120, CX7550 | `fan` wie beim CX3550, dazu Raumtemperatur | Temperatur am CX3120/01 verifiziert; keine Heizungssteuerung |
+| AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
+| HU5710, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 %, Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
+| AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
+| alles andere | wird wie ein CX3550 behandelt | An/Aus funktioniert meist |
+
+Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
+für dieselben Modelle dokumentiert. Wenn etwas nicht stimmt, öffne ein Issue mit
+Debug-Log (Einstellungen → Geräte & Dienste → Philips Air+ → Debug-Protokollierung
+aktivieren, dann die Funktionen in der Philips-App durchgehen). Geräte-IDs und
+-Namen sind im protokollierten Gerätezustand maskiert, prüf die Datei trotzdem
+vor dem Hochladen.
+
+Je nach Modell gibt es außerdem einen Schalter für Kinder-/Haustiersperre, eine
+Auswahl für die Displayhelligkeit und Sensoren für PM2.5, Allergenindex,
+Gasindex, Temperatur, Luftfeuchtigkeit und Filter-Reststunden. Diese Sensoren
+erscheinen, sobald das Gerät den Wert meldet.
+
+**AC3360:** Presets und Regler sind dieselbe Einstellung. Die Positionen
+1/10/20/35/50/60/85/100 % wählen Automatisch, Schlafen, Niedrig, Mittel, Hoch,
+Öko, Turbo und Fellhaar-Boost. An einem Gerät gemessen: Schlafen 3,0 W,
+Niedrig 5,2 W, Mittel 9,8 W, Hoch 18,0 W, Öko 27,0 W, Turbo 51,0 W,
+Fellhaar-Boost 73,9 W.
+
+## Klassische Luftreiniger (AC2889 und ähnliche)
+
+Ältere Luftreiniger der AC-Serie nutzen die klassischen Philips-Schlüssel
+(`pwr`, `mode`, `om`, `pm25`, `iaql`, `fltsts*`, …) statt D-Codes und bekommen
+deshalb eigene Entitäten:
 
 | Entität | Plattform | Steuert / zeigt |
 |---|---|---|

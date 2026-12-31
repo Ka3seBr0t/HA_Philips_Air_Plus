@@ -1,8 +1,9 @@
-"""Air purifier support (Philips AC-series, verified on an AC2889/10).
+"""Classic-key air purifiers (verified on an AC2889/10).
 
-AC-series purifiers bound to the Air+ app live on the same AWS IoT shadow
+Older AC-series purifiers bound to the Air+ app live on the same AWS IoT shadow
 backend as the CX fans, but their ``reported`` state uses the classic Philips
-purifier keys (the same names as the local CoAP/HTTP API) instead of D-codes:
+purifier keys (the same names as the local CoAP/HTTP API) instead of D-codes
+(models.py lists which models these are; newer AC models do use D-codes):
 
   pwr   "1"/"0"                 power
   mode  "P"/"A"/"B"/"M"         auto general / auto allergen / auto bacteria+virus / manual
@@ -32,6 +33,7 @@ Design notes
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from typing import Any
 
@@ -52,13 +54,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MANUFACTURER
-
-
-def is_purifier(coordinator) -> bool:
-    """AC-series models are air purifiers; everything else is treated as a CX fan."""
-    di = coordinator.device_info or {}
-    model = str(di.get("modelid") or di.get("type") or "")
-    return model.upper().startswith("AC")
 
 
 class PurifierEntity(CoordinatorEntity):
@@ -350,12 +345,19 @@ class FilterLog:
         self._store = Store(hass, 1, f"{DOMAIN}_filterlog_{device_id}")
         self.data: dict[str, list[str]] = {k: [] for k in FILTER_KEYS}
         self._listeners: list = []
+        self._load_lock = asyncio.Lock()
+        self._loaded = False
 
     async def async_load(self) -> None:
-        stored = await self._store.async_load()
-        if stored:
-            for k in FILTER_KEYS:
-                self.data[k] = list(stored.get(k, []))
+        """Load once; concurrent callers wait for the same load."""
+        async with self._load_lock:
+            if self._loaded:
+                return
+            stored = await self._store.async_load()
+            if stored:
+                for k in FILTER_KEYS:
+                    self.data[k] = list(stored.get(k, []))
+            self._loaded = True
 
     async def async_mark(self, key: str) -> None:
         self.data[key].append(dt_util.utcnow().isoformat())
@@ -388,9 +390,10 @@ class FilterLog:
 async def async_get_filter_log(hass, coordinator) -> FilterLog:
     log = getattr(coordinator, "filter_log", None)
     if log is None:
-        log = FilterLog(hass, coordinator.device_id)
-        await log.async_load()
-        coordinator.filter_log = log
+        # Publish before awaiting: the sensor and button platforms set up
+        # concurrently and must share one log.
+        log = coordinator.filter_log = FilterLog(hass, coordinator.device_id)
+    await log.async_load()
     return log
 
 

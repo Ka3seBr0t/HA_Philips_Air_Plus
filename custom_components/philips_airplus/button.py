@@ -6,7 +6,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .purifier import async_filterlog_entities, is_purifier
+from .models import is_classic_purifier
+from .purifier import async_filterlog_entities
 
 
 async def async_setup_entry(
@@ -14,5 +15,5 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
-        if is_purifier(coordinator):
+        if is_classic_purifier(coordinator.device_info):
             async_add_entities(await async_filterlog_entities(hass, coordinator, "button"))

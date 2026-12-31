@@ -5,42 +5,44 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Humidifiers** (HU5710, HU1509, HU1510, HU4209, HU4210): `humidifier` entity
+  with target humidity (30–70 %) and modes auto / sleep / medium / high, plus
+  humidity sensor and, on the HU5710, a child lock. Replaces the CX3550-style
+  `fan` entity these devices got before. Codes taken from
+  philips-airpurifier-coap, not yet verified over the cloud. (#8)
+- **AC3210 family** (AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC4220,
+  AC4221): 5 speeds, presets auto / sleep / medium / turbo, child lock, display
+  brightness. Same source, not yet verified over the cloud. (#1)
+- **AC3360** support, verified on an AC3360/11: 8 presets with a matching
+  slider, pet lock, display brightness. (#2, thanks @Yooork)
+- **Classic AC purifiers** (verified on an AC2889/10; AC3259, AC5659 and AC5660
+  use the same values): fan with 5 speed steps and an `auto` preset, auto
+  program, PM2.5, allergen index, filter hours, child lock, button lights, light
+  brightness, display, timer, error code, and a personal filter-change log.
+  Example dashboard in `examples/purifier_dashboard.yaml`. (#7, thanks @vsvito420)
+- Room temperature sensor, e.g. for the CX3120 heater (verified on a
+  CX3120/01). (#6, thanks @jochems)
+- Sensors for humidity, PM2.5, allergen index, gas index and remaining filter
+  hours on every D-code device that reports them.
+- Debug log of every D-code change, with identifying values masked, to make
+  mapping other models easy. (#5, thanks @Jbde98)
+- Tests that set the integration up in Home Assistant, run in CI.
+
+### Changed
+- Entities that do not apply to a purifier or humidifier (oscillation, or the
+  CX3550 `fan`, beep and timer entities on some models) are no longer created.
+  Leftovers show as "no longer provided" and can be deleted in the UI.
+
 ### Fixed
 - The 30 s reconcile poll never ran: the coordinator implemented
   `async_update_data` instead of `_async_update_data`, so HA logged
   `NotImplementedError: Update method not implemented` every 30 s and
-  device-side changes (buttons, remote) did not reach HA.
-- Blocking call inside the event loop on connect (`load_default_certs` /
-  `set_default_verify_paths` via paho's `tls_set()`); the MQTT client now uses
-  HA's shared SSL client context (`homeassistant.util.ssl.client_context()`).
-- Diagnostics leaked personal data: the account email (embedded in the entry
-  title), the entry unique_id, the public IP at pairing time (`activate_ip`),
-  `device_id` and `product_id`. All are now redacted; entity unique_ids are
-  reduced to their suffix.
-
-### Added
-- Debug logging of every D-code change (`D-code change [CX3550/01]: D0310D: 1 -> 2`)
-  plus a one-time baseline snapshot, to make mapping other models easy: enable
-  debug logging, step through each function in the Philips app, download the
-  log. Noisy keys (uptime, RSSI, heap) are skipped; identifying keys (DeviceId,
-  ProductId, serial, device name) are masked.
-- Unit tests (`tests/`) and a pytest CI job; CI actions moved to Node 24 versions.
-### Added
-- Temperature sensor for Philips heaters (CX3120, CX5120, CX7550). These
-  report the measured room temperature in shadow code `D03224` in tenths of
-  a degree Celsius (e.g. `89` = 8.9 °C). The sensor is only created for
-  heater models (or when `D03224` is present), so fans like the CX3550 are
-  unaffected. Verified on a physical CX3120/01 (firmware 0.3.9).
-### Added
-- Air purifier support for AC-series models on the Air+ cloud (verified on
-  AC2889/10): fan with 5 speed steps and an `auto` preset, auto-program
-  select (general / allergen / bacteria & virus), PM2.5 and allergen-index
-  sensors, filter-hours sensors, child lock / button-light switches, light
-  brightness / display / timer selects, timer-remaining and error-code
-  diagnostics. Detected automatically by model id; CX fans are unchanged.
-- Personal filter log for purifiers: "filter changed" buttons plus
-  days-in-use and average-lifetime sensors per filter, stored locally.
-- Example purifier dashboard (`examples/purifier_dashboard.yaml`).
+  device-side changes (buttons, remote) did not reach HA. (#4, #5, thanks @Jbde98)
+- Blocking call inside the event loop on connect (paho's `tls_set()`); the MQTT
+  client now uses HA's shared SSL client context. (#5)
+- Diagnostics leaked personal data: account email, entry unique_id, public IP at
+  pairing time, device and product ids, device name. All are now redacted. (#5)
 
 ## [0.3.2] - 2026-07-06
 

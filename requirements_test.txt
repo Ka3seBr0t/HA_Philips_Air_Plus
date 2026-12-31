@@ -1,0 +1,5 @@
+# The plugin pins the matching Home Assistant release (2026.10.4).
+pytest-homeassistant-custom-component==0.13.375
+# Patched by the plugin but not pinned by it; version from HA's package_constraints.txt.
+habluetooth==7.1.2
+paho-mqtt>=2.1,<3

@@ -27,7 +27,9 @@ TO_REDACT = {
 TO_REDACT_REPORTED = {"DeviceId", "ProductId", "D01S0D", "D01S03", "registration_id"}
 # Keys inside the deviceList `device_info` dict to mask. `activate_ip` is the
 # user's public IP at pairing time; `device_id` is the AWS thing name.
-TO_REDACT_DEVICE_INFO = {"mac", "device_id", "activate_ip", "product_id"}
+TO_REDACT_DEVICE_INFO = {
+    "mac", "device_id", "activate_ip", "product_id", "name", "device_alias",
+}
 REDACTED = "**REDACTED**"
 
 
@@ -88,7 +90,7 @@ async def async_get_device_diagnostics(
         {
             "entity_id": e.entity_id,
             # unique_id is "<device_id>_<suffix>" -> keep only the suffix.
-            "unique_id": e.unique_id.rsplit("_", 1)[-1] if e.unique_id else None,
+            "unique_id": e.unique_id.removeprefix(f"{device_id}_"),
             "disabled": e.disabled_by is not None,
         }
         for e in ent_reg.entities.get_entries_for_device_id(device.id)

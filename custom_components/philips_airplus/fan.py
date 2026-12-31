@@ -1,4 +1,4 @@
-"""Fan platform for Philips Air+ (CX3550/01).
+"""Fan platform for Philips Air+.
 
 Maps the verified D-code shadow state to a Home Assistant fan entity:
 
@@ -11,6 +11,10 @@ Stufe 1/2/3 are exposed as **percentage** (speed_count=3); sleep/natural are
 **preset_modes** (HA rule: discrete presets separate from the continuous speed).
 Setting a percentage clears any preset (writes the level to both D0310D and
 D0310C); setting a preset writes D0310C only and powers on.
+
+The list above is the CX3550. AC purifiers with D-codes select both speeds and
+presets through D0310C alone (D0310D is read-only there) and do not oscillate;
+models.py holds the values per model.
 """
 from __future__ import annotations
 
@@ -30,26 +34,22 @@ from .const import (
     D_POWER,
     D_SPEED,
     MANUFACTURER,
-    MODE_TO_PRESET,
     MODEL_CX3550,
     OSC_OFF,
     OSC_ON_WRITE,
-    PRESET_MODES,
-    PRESET_TO_MODE,
-    SPEED_COUNT,
 )
 from .coordinator import PhilipsAirplusCoordinator
-from .purifier import PurifierFan, is_purifier
+from .models import get_profile, is_classic_purifier
+from .purifier import PurifierFan
 
 # Manual speed level <-> HA percentage (speed_count=3 -> [33, 67, 100]).
 _LEVEL_TO_PCT = {0: 0, 1: 33, 2: 67, 3: 100}
-_PCT_TO_LEVEL = {33: 1, 67: 2, 100: 3}
 
 
 def _pct_to_level(pct: int) -> int:
     if pct <= 0:
         return 0
-    return round(pct / 100 * SPEED_COUNT)
+    return round(pct / 100 * 3)
 
 
 def _norm_mode(v) -> int | None:
@@ -66,33 +66,36 @@ async def async_setup_entry(
     store = hass.data[DOMAIN][entry.entry_id]
     entities = []
     for c in store["coordinators"].values():
-        if is_purifier(c):
+        if is_classic_purifier(c.device_info):
             entities.append(PurifierFan(c))
-        else:
+        elif not get_profile(c.device_info).humidifier:  # those get a humidifier entity
             entities.append(PhilipsAirplusFan(c))
     async_add_entities(entities)
 
 
 class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
-    """A Philips Air+ CX3550/01 fan."""
+    """A Philips Air+ fan or D-code air purifier."""
 
     _attr_has_entity_name = True
     _attr_name = None  # use the device name
-    _attr_translation_key = "cx3550"  # localizes preset_mode display, see strings.json
-    _attr_speed_count = SPEED_COUNT
-    _attr_preset_modes = PRESET_MODES
 
     def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
         super().__init__(coordinator)
         self.coordinator = coordinator
+        self._profile = profile = get_profile(coordinator.device_info)
         self._attr_unique_id = f"{coordinator.device_id}_fan"
+        # Localizes the preset_mode display, see strings.json.
+        self._attr_translation_key = profile.translation_key
+        self._attr_speed_count = profile.speed_count
+        self._attr_preset_modes = list(profile.presets)
         self._attr_supported_features = (
             FanEntityFeature.TURN_ON
             | FanEntityFeature.TURN_OFF
             | FanEntityFeature.SET_SPEED
             | FanEntityFeature.PRESET_MODE
-            | FanEntityFeature.OSCILLATE
         )
+        if profile.oscillation:
+            self._attr_supported_features |= FanEntityFeature.OSCILLATE
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -123,6 +126,8 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         rep = self._rep()
         if int(rep.get(D_POWER, 0)) != 1:
             return 0
+        if self._profile.mode_percentages is not None:
+            return self._profile.mode_percentages.get(_norm_mode(rep.get(D_MODE)))
         level = rep.get(D_SPEED)
         try:
             return _LEVEL_TO_PCT.get(int(level), None)
@@ -131,8 +136,7 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
 
     @property
     def preset_mode(self) -> str | None:
-        mode = _norm_mode(self._rep().get(D_MODE))
-        return MODE_TO_PRESET.get(mode)
+        return self._profile.preset_for_mode(_norm_mode(self._rep().get(D_MODE)))
 
     @property
     def oscillating(self) -> bool:
@@ -142,36 +146,41 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
             return False
 
     # ---- commands ----
+    def _desired_for_percentage(self, percentage: int) -> dict:
+        """Shadow patch that runs the device at ``percentage`` (> 0)."""
+        if self._profile.mode_percentages is not None:
+            return {D_POWER: 1, D_MODE: self._profile.mode_for_percentage(percentage)}
+        level = _pct_to_level(percentage)
+        # manual mode mirrors the level
+        return {D_SPEED: level, D_MODE: level, D_POWER: 1 if level > 0 else 0}
+
     async def async_turn_on(
         self,
         percentage: int | None = None,
         preset_mode: str | None = None,
         **kwargs: Any,
     ) -> None:
-        desired: dict = {D_POWER: 1}
-        if preset_mode in PRESET_TO_MODE:
-            desired[D_MODE] = PRESET_TO_MODE[preset_mode]
+        if preset_mode is not None:
+            await self.async_set_preset_mode(preset_mode)
         elif percentage is not None:
-            level = _pct_to_level(percentage)
-            if level > 0:
-                desired[D_SPEED] = level
-                desired[D_MODE] = level  # manual mode mirrors the level
-            desired[D_POWER] = 1 if level > 0 else 0
-        await self.coordinator.async_set_desired(desired)
+            await self.async_set_percentage(percentage)
+        else:
+            await self.coordinator.async_set_desired({D_POWER: 1})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_set_desired({D_POWER: 0})
 
     async def async_set_percentage(self, percentage: int) -> None:
-        level = _pct_to_level(percentage)
-        desired: dict = {D_SPEED: level, D_MODE: level, D_POWER: 1 if level > 0 else 0}
-        await self.coordinator.async_set_desired(desired)
+        if percentage <= 0:
+            await self.async_turn_off()
+            return
+        await self.coordinator.async_set_desired(self._desired_for_percentage(percentage))
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        if preset_mode not in PRESET_TO_MODE:
+        if preset_mode not in self._profile.presets:
             return
         await self.coordinator.async_set_desired(
-            {D_POWER: 1, D_MODE: PRESET_TO_MODE[preset_mode]}
+            {D_POWER: 1, D_MODE: self._profile.presets[preset_mode]}
         )
 
     async def async_oscillate(self, oscillating: bool) -> None:

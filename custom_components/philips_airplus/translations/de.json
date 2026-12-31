@@ -57,13 +57,42 @@
             }
           }
         }
+      },
+      "ac3360": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "sleep": "Schlafen",
+              "low": "Niedrig",
+              "medium": "Mittel",
+              "high": "Hoch",
+              "eco": "Öko",
+              "turbo": "Turbo",
+              "pet_hair_boost": "Fellhaar-Boost"
+            }
+          }
+        }
+      },
+      "ac3210": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "sleep": "Schlafen",
+              "medium": "Mittel",
+              "turbo": "Turbo"
+            }
+          }
+        }
       }
     },
     "switch": {
       "beep": { "name": "Piepton" },
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Kindersicherung" },
-      "button_lights": { "name": "Tastenbeleuchtung" }
+      "button_lights": { "name": "Tastenbeleuchtung" },
+      "pet_lock": { "name": "Haustiersperre" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer-Restzeit" },
@@ -81,7 +110,9 @@
       "carbon_in_use": { "name": "Aktivkohlefilter in Benutzung" },
       "carbon_average": { "name": "Aktivkohlefilter Durchschnitt" },
       "prefilter_in_use": { "name": "Vorfilter zuletzt gereinigt" },
-      "prefilter_average": { "name": "Vorfilter Reinigungsabstand" }
+      "prefilter_average": { "name": "Vorfilter Reinigungsabstand" },
+      "gas_index": { "name": "Gasindex" },
+      "wick_filter_left": { "name": "Befeuchterfilter Restzeit" }
     },
     "number": {
       "timer_hours": { "name": "Timer-Dauer" }
@@ -122,12 +153,35 @@
           "8": "8 h",
           "12": "12 h"
         }
+      },
+      "display_brightness": {
+        "name": "Displayhelligkeit",
+        "state": {
+          "off": "Aus",
+          "low": "Niedrig",
+          "bright": "Hell",
+          "auto": "Automatisch"
+        }
       }
     },
     "button": {
       "hepa_changed": { "name": "HEPA-Filter gewechselt" },
       "carbon_changed": { "name": "Aktivkohlefilter gewechselt" },
       "prefilter_changed": { "name": "Vorfilter gereinigt" }
+    },
+    "humidifier": {
+      "humidifier": {
+        "state_attributes": {
+          "mode": {
+            "state": {
+              "auto": "Automatisch",
+              "sleep": "Schlafen",
+              "medium": "Mittel",
+              "high": "Hoch"
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,36 @@
+"""Every referenced translation exists, and the languages agree."""
+import json
+from pathlib import Path
+
+from custom_components.philips_airplus import models
+
+ROOT = Path(models.__file__).parent
+
+
+def keys(value, path=()):
+    if not isinstance(value, dict):
+        return {path}
+    return set().union(*(keys(v, (*path, k)) for k, v in value.items()))
+
+
+def test_translations_match():
+    strings = json.loads((ROOT / "strings.json").read_text())
+    assert strings == json.loads((ROOT / "translations/en.json").read_text())
+    assert keys(strings) == keys(json.loads((ROOT / "translations/de.json").read_text()))
+
+
+def test_profile_translations_exist():
+    entity = json.loads((ROOT / "strings.json").read_text())["entity"]
+    for profile in models._PROFILES.values():
+        platform, attr = ("humidifier", "mode") if profile.humidifier else ("fan", "preset_mode")
+        states = entity[platform][profile.translation_key]["state_attributes"][attr]["state"]
+        assert set(states) == set(profile.presets)
+        assert set(profile.display_options) <= set(entity["select"]["display_brightness"]["state"])
+        assert profile.lock_key is None or profile.lock_key in entity["switch"]
+
+
+def test_classic_models_are_listed_explicitly():
+    assert models.is_classic_purifier({"modelid": "AC2889/10"})
+    for modelid in ("AC3210/11", "AC3360/11", "AC0850/11", "CX3550/01", None):
+        assert not models.is_classic_purifier({"modelid": modelid})
+    assert models.get_profile({"modelid": "AC0850/11"}) is models.CX3550

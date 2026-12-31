@@ -26,7 +26,22 @@ D_OSCILLATE = "D0320F"    # oscillation 23040=on / 0=off
 D_BEEP = "D03130"         # key-beep    0=off / 100=on
 D_TIMER_ACT = "D03110"    # timer: 0=off, else hours+1 (2=1h .. 13=12h)
 D_TIMER_MIN = "D03211"    # timer remaining minutes (READ-ONLY countdown)
-D_TEMPERATURE = "D03224"  # room temperature in tenths of a degree C (heaters, e.g. CX3120)
+D_LOCK = "D03103"         # child / pet lock: 0=off / 1=on
+D_DISPLAY = "D03105"      # display brightness (AC/HU): 0=off, 115=low, 123=bright, 101=auto
+D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
+
+# Sensors that only some models report; the entities appear once the code does.
+D_TEMPERATURE = "D03224"  # room temperature in tenths of a degree C (e.g. CX3120, AC3360)
+D_HUMIDITY = "D03125"     # relative humidity in %
+D_PM25 = "D03221"         # PM2.5 in µg/m³
+D_ALLERGEN = "D03120"     # indoor allergen index
+D_GAS = "D03122"          # gas level, unitless (the app shows L1..L4)
+D_PREFILTER = "D0520D"    # hours until pre-filter cleaning; total in D05207
+D_PREFILTER_TOTAL = "D05207"
+D_HEPA = "D0540E"         # hours left on the NanoProtect HEPA filter; total in D05408
+D_HEPA_TOTAL = "D05408"
+D_WICK = "D05213"         # hours left on the humidifier wick; total in D05212
+D_WICK_TOTAL = "D05212"
 
 # Device meta codes (reported only)
 D_NAME = "D01S03"
@@ -57,18 +72,7 @@ TIMER_HOURS_MIN = 0    # 0 h = off
 TIMER_HOURS_MAX = 12   # firmware accepts more (24 -> 23h), but the app caps at 12h
 TIMER_CODE_OFFSET = 1  # D03110 = hours + TIMER_CODE_OFFSET  (for hours >= 1)
 
-# Mode presets (D0310C). CX3550 has NO turbo.
-MODE_SLEEP = 17
-MODE_NATURAL = 130
-PRESET_SLEEP = "sleep"
-PRESET_NATURAL = "natural"
-PRESET_MODES = [PRESET_SLEEP, PRESET_NATURAL]
-PRESET_TO_MODE = {PRESET_SLEEP: MODE_SLEEP, PRESET_NATURAL: MODE_NATURAL}
-MODE_TO_PRESET = {MODE_SLEEP: PRESET_SLEEP, MODE_NATURAL: PRESET_NATURAL}
-
-# Manual speed steps (1/2/3) mapped to HA percentage with speed_count=3.
-SPEED_COUNT = 3
-# ordered_list_step default HA gives [33, 67, 100] for 3 speeds; level = round(pct/100*3)
+# Mode presets (D0310C) and speeds are model-specific, see models.py.
 
 # MQTT shadow topics
 TOPIC_GET = "$aws/things/{thing}/shadow/get"
@@ -82,8 +86,6 @@ TOPIC_UPDATE_DOCUMENTS = "$aws/things/{thing}/shadow/update/documents"
 # Manufacturer / model
 MANUFACTURER = "Philips"
 MODEL_CX3550 = "CX3550/01"
-# Heater models that report a room temperature (D03224), per the Air+ app
-HEATER_MODELS = ("CX3120", "CX5120", "CX7550")
 
 # Reconnect backoff (seconds)
 RECONNECT_MIN = 2
@@ -106,18 +108,17 @@ UNIT_DURATION = UnitOfTime.SECONDS
 __all__ = [
     "DOMAIN", "CONF_USER_ID", "CONF_MSECRET", "CONF_EMAIL", "CONF_DEVICES", "JWT_REFRESH_MARGIN",
     "D_POWER", "D_SPEED", "D_MODE", "D_OSCILLATE", "D_BEEP",
-    "D_TIMER_ACT", "D_TIMER_MIN", "D_TEMPERATURE",
+    "D_TIMER_ACT", "D_TIMER_MIN", "D_LOCK", "D_DISPLAY", "D_HUMIDITY_TARGET",
+    "D_TEMPERATURE", "D_HUMIDITY", "D_PM25", "D_ALLERGEN", "D_GAS",
+    "D_PREFILTER", "D_PREFILTER_TOTAL", "D_HEPA", "D_HEPA_TOTAL", "D_WICK", "D_WICK_TOTAL",
     "D_NAME", "D_TYPE", "D_MODEL", "D_SERIAL", "D_SWVERSION",
     "D_RSSI", "D_RUNTIME", "D_FREE_MEMORY", "D_CONNECT_TYPE",
     "OSC_ON_WRITE", "OSC_OFF", "OSC_ON_REPORTED", "BEEP_ON", "BEEP_OFF", "TIMER_ON", "TIMER_OFF",
     "TIMER_HOURS_MIN", "TIMER_HOURS_MAX", "TIMER_CODE_OFFSET", "UNIT_TIMER_HOURS",
-    "MODE_SLEEP", "MODE_NATURAL", "PRESET_SLEEP", "PRESET_NATURAL",
-    "PRESET_MODES", "PRESET_TO_MODE", "MODE_TO_PRESET",
-    "SPEED_COUNT",
     "TOPIC_GET", "TOPIC_GET_ACCEPTED", "TOPIC_GET_REJECTED",
     "TOPIC_UPDATE", "TOPIC_UPDATE_ACCEPTED", "TOPIC_UPDATE_REJECTED",
     "TOPIC_UPDATE_DOCUMENTS",
-    "MANUFACTURER", "MODEL_CX3550", "HEATER_MODELS",
+    "MANUFACTURER", "MODEL_CX3550",
     "RECONNECT_MIN", "RECONNECT_MAX", "REFRESH_INTERVAL",
     "UNIT_TIMER_MIN", "UNIT_SIGNAL", "UNIT_DURATION",
 ]
