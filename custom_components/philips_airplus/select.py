@@ -1,4 +1,11 @@
-"""Select platform: display brightness (D-code models) and classic-purifier settings."""
+"""Select platform: D-code model settings and classic-purifier settings.
+
+D-code models, depending on the profile (see models.py):
+  * display_brightness  D03105  off / low / bright (/ auto)
+  * fan_level           D0310C  each manual speed as its own option ("1".."N");
+                                shows D0310D, the speed the device runs at
+  * display_indicator   D0312A  CX7550: fan speed in manual mode / always temperature
+"""
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
@@ -7,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import D_DISPLAY, DOMAIN
+from .const import D_DISPLAY, D_INDICATOR, D_MODE, D_POWER, D_SPEED, DOMAIN
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import AirplusEntity
 from .models import get_profile, is_classic_purifier
@@ -21,8 +28,16 @@ async def async_setup_entry(
     for coordinator in store["coordinators"].values():
         if is_classic_purifier(coordinator.device_info):
             async_add_entities(purifier_selects(coordinator))
-        elif options := get_profile(coordinator.device_info).display_options:
-            async_add_entities([PhilipsAirplusDisplayBrightness(coordinator, options)])
+            continue
+        profile = get_profile(coordinator.device_info)
+        entities: list[SelectEntity] = []
+        if profile.display_options:
+            entities.append(PhilipsAirplusDisplayBrightness(coordinator, profile.display_options))
+        if profile.fan_levels:
+            entities.append(PhilipsAirplusFanLevel(coordinator))
+        if profile.indicator_options:
+            entities.append(PhilipsAirplusDisplayIndicator(coordinator, profile.indicator_options))
+        async_add_entities(entities)
 
 
 class PhilipsAirplusDisplayBrightness(AirplusEntity, SelectEntity):
@@ -44,3 +59,55 @@ class PhilipsAirplusDisplayBrightness(AirplusEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         await self.coordinator.async_set_desired({D_DISPLAY: self._codes[option]})
+
+
+class PhilipsAirplusFanLevel(AirplusEntity, SelectEntity):
+    """Manual speed as one option per level, easier than the percentage slider on 12 speeds.
+
+    Shows the speed the device reports (D0310D), also while a preset runs. Selecting
+    a level writes it the same way the fan entity writes a percentage, which ends
+    the preset and turns the device on.
+    """
+
+    _attr_translation_key = "fan_level"
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+        super().__init__(coordinator)
+        self._profile = get_profile(coordinator.device_info)
+        self._attr_options = [str(level) for level in range(1, len(self._profile.fan_levels) + 1)]
+        self._attr_unique_id = f"{coordinator.device_id}_fan_level"
+
+    @property
+    def current_option(self) -> str | None:
+        level = self._profile.level_for_code(self._int(D_SPEED))
+        return None if level is None else str(level)
+
+    async def async_select_option(self, option: str) -> None:
+        code = self._profile.fan_levels[int(option) - 1]
+        if self._profile.mode_percentages is None:
+            # CX3550 style: manual mode mirrors the level (same patch as fan.py)
+            desired = {D_SPEED: code, D_MODE: code, D_POWER: 1}
+        else:
+            desired = {D_POWER: 1, D_MODE: code}
+        await self.coordinator.async_set_desired(desired)
+
+
+class PhilipsAirplusDisplayIndicator(AirplusEntity, SelectEntity):
+    """What the display shows (D0312A); CX7550."""
+
+    _attr_translation_key = "display_indicator"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator, options: dict[str, int]) -> None:
+        super().__init__(coordinator)
+        self._codes = options
+        self._attr_options = list(options)
+        self._attr_unique_id = f"{coordinator.device_id}_display_indicator"
+
+    @property
+    def current_option(self) -> str | None:
+        code = self._int(D_INDICATOR)
+        return next((name for name, value in self._codes.items() if value == code), None)
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_set_desired({D_INDICATOR: self._codes[option]})

@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- CX7550: **fan level** select with one option per speed (1–12), which is easier
+  to use in dashboards and automations than the 12-step slider. It shows the
+  speed the device runs at (D0310D), also during a preset.
+- CX7550: **display indicator** select (D0312A: fan speed in manual mode /
+  always temperature), **show temperature colour** (D03104) and **show
+  temperature in standby** (D03133) switches.
+- Profiles can declare a fan level select (`fan_levels`), display indicator
+  options and on/off setting switches, so other models need no new entity code.
+
+### Changed
+- CX7550 codes are verified on a CX7550/01 (firmware 0.2.9): two debug-log
+  sweeps over every setting in the Philips app, then each entity switched from HA.
+
 ## [0.5.0] - 2026-12-31
 
 ### Added

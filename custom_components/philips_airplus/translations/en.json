@@ -103,7 +103,9 @@
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Child lock" },
       "button_lights": { "name": "Button lights" },
-      "pet_lock": { "name": "Pet lock" }
+      "pet_lock": { "name": "Pet lock" },
+      "temperature_color": { "name": "Show temperature colour" },
+      "standby_temperature": { "name": "Show temperature in standby" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer remaining" },
@@ -172,6 +174,14 @@
           "low": "Low",
           "bright": "Bright",
           "auto": "Auto"
+        }
+      },
+      "fan_level": { "name": "Fan level" },
+      "display_indicator": {
+        "name": "Display indicator",
+        "state": {
+          "fan_speed": "Fan speed in manual mode",
+          "temperature": "Always show temperature"
         }
       }
     },

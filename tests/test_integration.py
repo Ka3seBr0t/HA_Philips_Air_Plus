@@ -206,6 +206,8 @@ async def test_cx7550(hass, setup):
     entry, coordinator = await setup("CX7550/10", {"D0310C": 81, "D0320F": 80, "D03105": 115})
     assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
         "fan.fan", "switch.beep", "select.display_brightness",
+        "select.fan_level", "select.display_indicator",
+        "switch.temperature_color", "switch.standby_temperature",
     }
     state = hass.states.get("fan.dev")
     assert state.attributes["percentage"] == 92
@@ -234,6 +236,48 @@ async def test_cx7550(hass, setup):
         coordinator.threadsafe_set_data({**ONLINE, "D0310C": reported})
         await hass.async_block_till_done()
         assert hass.states.get("fan.dev").attributes["preset_mode"] == "natural"
+
+
+async def test_cx7550_fan_level_and_display_settings(hass, setup):
+    """Values from a debug-log sweep on a CX7550/01 (fw 0.2.9) in the Philips app."""
+    entry, coordinator = await setup(
+        "CX7550/01",
+        {"D0310C": 0, "D0310D": 81, "D0312A": 7, "D03104": 100, "D03133": 0},
+    )
+    ids = {e.unique_id.removeprefix("dev1_"): e.entity_id
+           for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    level, indicator = ids["fan_level"], ids["display_indicator"]
+    color, standby = ids["temperature_color"], ids["standby_temperature"]
+
+    # D0310D is the running speed, also in auto: 81 is speed 11
+    assert hass.states.get(level).state == "11"
+    assert hass.states.get(level).attributes["options"] == [str(i) for i in range(1, 13)]
+    assert hass.states.get(indicator).state == "fan_speed"
+    assert hass.states.get(color).state == "on"
+    assert hass.states.get(standby).state == "off"
+
+    for domain, service, entity, data in (
+        ("select", "select_option", level, {"option": "12"}),
+        ("select", "select_option", level, {"option": "4"}),
+        ("select", "select_option", indicator, {"option": "temperature"}),
+        ("switch", "turn_off", color, {}),
+        ("switch", "turn_on", standby, {}),
+    ):
+        await hass.services.async_call(
+            domain, service, {"entity_id": entity, **data}, blocking=True
+        )
+    assert coordinator.connection.sent == [
+        {"D03102": 1, "D0310C": 82},
+        {"D03102": 1, "D0310C": 4},
+        {"D0312A": 5},
+        {"D03104": 0},
+        {"D03133": 1},
+    ]
+
+    # A value that is no manual speed shows no option
+    coordinator.threadsafe_set_data({**ONLINE, "D0310D": 55})
+    await hass.async_block_till_done()
+    assert hass.states.get(level).state == "unknown"
 
 
 @pytest.mark.parametrize(
