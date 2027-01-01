@@ -51,6 +51,11 @@ class ModelProfile:
     # Write D03104 along with D03105, as the app does. Not for the CX7550, where
     # D03104 is a separate switch, and the AC3360 is verified without it.
     display_light: bool = False
+    # D0310C/D0310D value of each manual speed, for the "fan level" select. Empty = no select.
+    fan_levels: tuple[int, ...] = ()
+    indicator_options: dict[str, int] = field(default_factory=dict)  # D0312A
+    # (translation key, D-code, value for on, value for off) of extra CONFIG switches.
+    setting_switches: tuple[tuple[str, str, int, int], ...] = ()
     humidifier: bool = False
     # Target humidity (minimum, step). The maximum is always 70 %.
     humidity: tuple[int, int] = (30, 5)
@@ -60,6 +65,13 @@ class ModelProfile:
     def preset_for_mode(self, mode: int | None) -> str | None:
         """Name of an unsigned D0310C value; the table may hold signed bytes."""
         return next((name for name, code in self.presets.items() if code & 0xFF == mode), None)
+
+    def level_for_code(self, code: int | None) -> int | None:
+        """Manual speed (1-based) of a D0310C/D0310D value, None if it is no speed."""
+        try:
+            return self.fan_levels.index(code) + 1
+        except ValueError:
+            return None
 
     def mode_for_percentage(self, percentage: int) -> int:
         """Nearest D0310C mode for a slider position > 0; ties pick the higher one."""
@@ -90,6 +102,13 @@ CX7550 = ModelProfile(
     speed_count=12,
     oscillation=80,
     display_options=DISPLAY_OPTIONS,
+    fan_levels=_CX7550_SPEEDS,
+    # Verified on a CX7550/01 (fw 0.2.9) by switching each setting in the app:
+    indicator_options={"fan_speed": 7, "temperature": 5},
+    setting_switches=(
+        ("temperature_color", "D03104", 100, 0),
+        ("standby_temperature", "D03133", 1, 0),
+    ),
 )
 
 AC3360 = ModelProfile(

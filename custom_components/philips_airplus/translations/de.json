@@ -103,7 +103,9 @@
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Kindersicherung" },
       "button_lights": { "name": "Tastenbeleuchtung" },
-      "pet_lock": { "name": "Haustiersperre" }
+      "pet_lock": { "name": "Haustiersperre" },
+      "temperature_color": { "name": "Temperaturfarbe anzeigen" },
+      "standby_temperature": { "name": "Temperatur im Standby anzeigen" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer-Restzeit" },
@@ -172,6 +174,14 @@
           "low": "Niedrig",
           "bright": "Hell",
           "auto": "Automatisch"
+        }
+      },
+      "fan_level": { "name": "Lüfterstufe" },
+      "display_indicator": {
+        "name": "Anzeigeindikator",
+        "state": {
+          "fan_speed": "Lüfterstufe im manuellen Modus",
+          "temperature": "Temperatur immer anzeigen"
         }
       }
     },
