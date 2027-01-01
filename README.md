@@ -110,10 +110,10 @@ Other devices bound to the Air+ app are detected by their model id:
 | Models | Main entity | Status |
 |---|---|---|
 | CX3550 | `fan` | verified |
-| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate; fan level select (1–12), display indicator, temperature colour and standby temperature | codes verified on CX7550/01 (firmware 0.2.9) |
+| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate; fan level select (1–12), display indicator, temperature colour and standby temperature | verified on CX7550/01 (firmware 0.2.9) |
 | CX3120, CX5120 heaters | `fan` with on/off only, key beep, timer, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | sensor values verified on an AC3210, controls **not verified yet** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | sensor values and most controls confirmed on an AC3210, other models **not verified yet** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
 | anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |

@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-31
+## [0.5.1] - 2027-01-01
 
 ### Added
 - Remaining HEPA filter and humidifier wick life in %, as in the Philips app, if the
@@ -23,8 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Humidifiers: an HU5710 ignored mode changes. The mode is now sent on its own,
   as the Philips app does. If the device is off, it is switched on first. Not yet
   confirmed on a device. (#8)
-- CX7550 and the AC3210 family: speeds and presets are sent the same way. Not yet
-  tested on a device. The commands for the CX3550 and AC3360 stay as they were
+- CX7550 and the AC3210 family: speeds and presets are sent the same way.
+  Verified on a CX7550/01. The commands for the CX3550 and AC3360 stay as they were
   verified.
 - Display brightness on the AC3210 family and the humidifiers: D03104 is written
   too, as the Philips app does. Not yet tested on a device.
@@ -45,10 +45,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - README: installation through the Home Assistant Marketplace (formerly HACS),
   and corrected the claim that the CX3550 has no local API.
-- CX7550 codes are verified on a CX7550/01 (firmware 0.2.9): two debug-log
-  sweeps over every setting in the Philips app, then each entity switched from HA.
+- CX7550: all controls are verified on a CX7550/01 (firmware 0.2.9).
   (#13, thanks @Jbde98)
-- The sensor values of the AC3210 are confirmed on a device. (#1, thanks @Yann-J)
+- AC3210: the sensor values and most controls are confirmed on a device. (#1, thanks @Yann-J)
 
 ## [0.5.0] - 2026-12-31
 

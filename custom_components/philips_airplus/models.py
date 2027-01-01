@@ -14,12 +14,12 @@ A device is matched by model number, then by the type the cloud reports. Anythin
 else gets BASIC (on/off only): codes such as D0310C mean something different on a
 heater, so CX3550 values must not be sent to an unknown device.
 
-Sources: CX3550/01, AC3360/11 and AC2889/10 were verified on physical devices
+Sources: CX3550/01, CX7550/01, AC3360/11 and AC2889/10 were verified on physical devices
 through this integration. The other D-code values are the same in the Philips Air+
 app 3.21.0 and in kongo09/philips-airpurifier-coap (same codes over the local API).
 The app picks the values by type and does not contain the numbers AC22xx and AC32xx,
 so for those only the second source applies. The other classic models also come from
-there. None of these are verified on a device over the cloud.
+there. Of these, only the AC3210 is confirmed on a device over the cloud.
 """
 from __future__ import annotations
 

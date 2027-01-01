@@ -113,10 +113,10 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | Modelle | Haupt-Entität | Stand |
 |---|---|---|
 | CX3550 | `fan` | verifiziert |
-| CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation; Auswahl Lüfterstufe (1–12), Anzeigeindikator, Temperaturfarbe und Temperatur im Standby | Codes verifiziert am CX7550/01 (Firmware 0.2.9) |
+| CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation; Auswahl Lüfterstufe (1–12), Anzeigeindikator, Temperaturfarbe und Temperatur im Standby | am CX7550/01 verifiziert (Firmware 0.2.9) |
 | Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Piepton, Timer, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
 | AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | Messwerte am AC3210 verifiziert, Steuerung **noch nicht verifiziert** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | Messwerte und die meisten Funktionen am AC3210 bestätigt, andere Modelle **noch nicht verifiziert** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
 | alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
