@@ -38,6 +38,7 @@ class PhilipsAirplusData:
         self.user_id = user_id
         self.msecret = msecret
         self._jwt: str | None = None
+        self.entry: ConfigEntry | None = None  # not set while the config flow validates
 
     @property
     def username(self) -> str:
@@ -54,6 +55,15 @@ class PhilipsAirplusData:
         self._jwt = auth.get_jwt(self.username, self.msecret)
         return self._jwt
 
+    def forget_jwt(self) -> None:
+        """Make the next ``get_jwt`` fetch a new token."""
+        self._jwt = None
+
+    def start_reauth(self) -> None:
+        """Ask the user to sign in again. HA ignores this while a request is open."""
+        if self.entry is not None:
+            self.entry.async_start_reauth(self.hass)
+
     def get_device_list(self) -> list[dict]:
         """Return the account's bound devices. Blocking: call from an executor."""
         return auth.get_device_list(self.get_jwt())
@@ -68,6 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # APK once and stores it.
         raise ConfigEntryAuthFailed("Missing msecret, re-authentication required")
     data = PhilipsAirplusData(hass, user_id, msecret)
+    data.entry = entry
 
     # Sign in (signed getToken -> JWT). Only a refused sign-in needs the user. If the
     # cloud cannot be reached, HA tries again later.

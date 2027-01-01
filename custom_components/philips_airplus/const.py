@@ -36,7 +36,11 @@ D_BEEP = "D03130"         # key-beep    0=off / 100=on
 D_TIMER_ACT = "D03110"    # timer: 0=off, else hours+1 (2=1h .. 13=12h)
 D_TIMER_MIN = "D03211"    # timer remaining minutes (READ-ONLY countdown)
 D_LOCK = "D03103"         # child / pet lock: 0=off / 1=on
+D_LIGHT = "D03104"        # AC/HU: the app always writes the D03105 value here too
 D_DISPLAY = "D03105"      # display brightness (AC/HU): 0=off, 115=low, 123=bright, 101=auto
+D_INDICATOR = "D0312A"    # CX7550 display indicator setting: 7=fan speed in manual mode, 5=always temperature
+D_TEMP_COLOR = "D03104"   # CX7550 show temperature colour: 100=on / 0=off
+D_STANDBY_TEMP = "D03133" # CX7550 show temperature in standby: 1=on / 0=off
 D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
 
 # Sensors that only some models report; the entities appear once the code does.
@@ -116,6 +120,7 @@ __all__ = [
     "DOMAIN", "CONF_USER_ID", "CONF_MSECRET", "CONF_EMAIL", "CONF_DEVICES", "JWT_REFRESH_MARGIN",
     "D_POWER", "D_SPEED", "D_MODE", "D_OSCILLATE", "D_BEEP",
     "D_TIMER_ACT", "D_TIMER_MIN", "D_LOCK", "D_DISPLAY", "D_HUMIDITY_TARGET",
+    "D_INDICATOR", "D_TEMP_COLOR", "D_STANDBY_TEMP",
     "D_TEMPERATURE", "D_HUMIDITY", "D_PM25", "D_ALLERGEN", "D_GAS",
     "D_PREFILTER", "D_PREFILTER_TOTAL", "D_HEPA", "D_HEPA_TOTAL", "D_WICK", "D_WICK_TOTAL",
     "D_NAME", "D_TYPE", "D_MODEL", "D_SERIAL", "D_SWVERSION",

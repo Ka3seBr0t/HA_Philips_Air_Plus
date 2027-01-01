@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/Ka3seBr0t/HA_Philips_Air_Plus/main/brand/logo.png" alt="Philips Air+ Integrations-Icon" width="96" height="96">
 
-[![Öffne deine Home-Assistant-Instanz und öffne ein Repository in der Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
+[![Öffne deine Home-Assistant-Instanz und öffne dieses Repository im Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
 
 Eine Home-Assistant-Custom-Integration für Geräte in der **Philips-Air+-App**:
 Ventilatoren, Luftreiniger, Luftbefeuchter und Heizlüfter. Gebaut für den
@@ -13,12 +13,16 @@ welchem Gerät geht, steht unter [Weitere Modelle](#weitere-modelle).
 
 Sie spricht mit der Philips-Cloud (AWS-IoT-Device-Shadow per MQTT-over-WSS,
 hinter Philips' clientseitig signierter *air-matters/gaoda*-Auth-Kette) und
-braucht deshalb eine Internetverbindung. Der CX3550 hat gar keine lokale API.
+braucht deshalb eine Internetverbindung. Viele dieser Geräte lassen sich auch ohne
+Cloud steuern, zum Beispiel mit
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+Diese Integration kann das noch nicht.
 
 > **Nicht** die Upstream-Versuni/HomeID-Integration (z.B.
 > `ShorMeneses/philips-airplus-homeassistant`). Die liefert "no devices
 > found" für den CX3550, weil sie ein anderes Philips-Backend nutzt. Wenn eine
-> der beiden dein Gerät nicht findet, probier die andere.
+> der beiden dein Gerät nicht findet, probier die andere. Entferne die erste vorher:
+> Beide nutzen den Ordner `philips_airplus` und gehen nicht gleichzeitig.
 
 ## Haftungsausschluss
 
@@ -45,12 +49,23 @@ woandershin geschickt. Der Code dafür ist kurz:
 
 ## Einrichtung
 
-### 1. Installation via HACS
+### 1. Installation über den Marketplace
 
-Die Integration ist in der HACS-Standardliste: in HACS nach "Philips Air+"
-suchen oder auf den Button oben klicken, dann herunterladen. Oder kopier
-`custom_components/philips_airplus/` in deinen HA-Ordner
-`config/custom_components/`. Home Assistant neu starten.
+Die Integration ist im Home Assistant Marketplace. Du musst kein eigenes
+Repository hinzufügen:
+
+1. **Einstellungen → Marketplace** öffnen und nach "Philips Air+" suchen, oder auf
+   den Button oben klicken.
+2. Herunterladen.
+3. Home Assistant neu starten.
+
+Neue Versionen zeigt dir der Marketplace ebenfalls an.
+
+**Home Assistant 2026.10 oder älter:** Der Marketplace ist das frühere HACS und
+erst seit 2026.11 fest eingebaut. Auf älteren Versionen geht es genauso über HACS.
+
+**Von Hand:** kopier `custom_components/philips_airplus/` in deinen HA-Ordner
+`config/custom_components/` und starte Home Assistant neu.
 
 ### 2. Integration hinzufügen
 
@@ -98,19 +113,19 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | Modelle | Haupt-Entität | Stand |
 |---|---|---|
 | CX3550 | `fan` | verifiziert |
-| CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation | **noch nicht verifiziert** |
-| Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
+| CX7550 | `fan`: 12 Stufen, Presets Automatisch / Schlafen / Natürlich, Oszillation; Auswahl Lüfterstufe (1–12), Anzeigeindikator, Temperaturfarbe und Temperatur im Standby | am CX7550/01 verifiziert (Firmware 0.2.9) |
+| Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Piepton, Timer, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
 | AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | **noch nicht verifiziert** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | Messwerte und die meisten Funktionen am AC3210 bestätigt, andere Modelle **noch nicht verifiziert** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
-| alles andere | `fan` nur mit An/Aus, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
+| alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
 
 Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)
 dokumentiert. Die Philips-Air+-App 3.21.0 benutzt dieselben Werte, nennt aber die
-Modelle AC22xx und AC32xx nicht. An einem echten Gerät hat diese Zeilen mit dieser
-Integration noch niemand getestet. Ob es klappt oder nicht, gib bitte Bescheid:
+Modelle AC22xx und AC32xx nicht. Ein HU5710 wurde ausprobiert: An/Aus und
+die Anzeige der Werte klappen, der Moduswechsel klappte in v0.5.0 nicht. Ob es klappt oder nicht, gib bitte Bescheid:
 [Gerät testen und Log einschicken](#gerät-testen-und-log-einschicken).
 
 Je nach Modell gibt es außerdem einen Schalter für Kinder-/Haustiersperre, eine
@@ -198,14 +213,14 @@ trennen, nimm stattdessen die Tasten am Gerät.
 - **Das Gerät ist immer wieder kurz nicht verfügbar:** Schließ die Philips-App auf
   dem Handy. App und Home Assistant können sich gegenseitig trennen. Home
   Assistant verbindet sich von selbst wieder.
-- **Home Assistant verlangt eine neue Anmeldung:** Philips hat die Anmeldung beim
-  Start der Integration abgelehnt. Gib E-Mail und neuen Code ein. Ist die Cloud nur
+- **Home Assistant verlangt eine neue Anmeldung:** Philips hat die Anmeldung
+  abgelehnt. Gib E-Mail und neuen Code ein. Ist die Cloud nur
   nicht erreichbar, versucht Home Assistant es von selbst noch einmal (ab 0.5.0).
 
 ## Repository-Aufbau
 
 ```
-custom_components/philips_airplus/   die Integration (das, was HACS installiert)
+custom_components/philips_airplus/   die Integration (das, was der Marketplace installiert)
 examples/                           Beispiel-Dashboard
 notes/                              Entwicklungsnotizen (keine Zugangs- oder persönlichen Daten)
 scripts/                            Entwicklungs-Helfer, für den Betrieb nicht nötig

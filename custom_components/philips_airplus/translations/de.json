@@ -25,8 +25,8 @@
     },
     "error": {
       "extract_failed": "Der Signierwert wurde in der Datei nicht gefunden. Stelle sicher, dass es die Philips-Air+- / Philips-HomeCare-APK ist, oder probiere die Basis-APK vom eigenen Gerät statt eines Split-/Config-only-Downloads.",
-      "otp_request_failed": "Der Bestätigungscode konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und versuche es erneut.",
-      "otp_verify_failed": "Code-Prüfung fehlgeschlagen. Prüfe den Code und versuche es erneut (Codes laufen schnell ab).",
+      "otp_request_failed": "Der Bestätigungscode konnte nicht gesendet werden. Prüfe die E-Mail-Adresse und die Internetverbindung und versuche es erneut.",
+      "otp_verify_failed": "Code-Prüfung fehlgeschlagen. Prüfe den Code und die Internetverbindung und versuche es erneut (Codes laufen schnell ab).",
       "auth_failed": "Anmeldung bei der Philips-Cloud fehlgeschlagen. Prüfe die Internetverbindung und versuche es erneut, oder nimm eine APK aus einer anderen Quelle.",
       "no_devices": "Keine Philips-Air+-Geräte für dieses Konto gefunden.",
       "unknown": "Unbekannter Fehler."
@@ -103,7 +103,9 @@
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Kindersicherung" },
       "button_lights": { "name": "Tastenbeleuchtung" },
-      "pet_lock": { "name": "Haustiersperre" }
+      "pet_lock": { "name": "Haustiersperre" },
+      "temperature_color": { "name": "Temperaturfarbe anzeigen" },
+      "standby_temperature": { "name": "Temperatur im Standby anzeigen" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer-Restzeit" },
@@ -114,6 +116,8 @@
       "allergen_index": { "name": "Allergen-Index" },
       "prefilter_clean": { "name": "Vorfilter reinigen in" },
       "hepa_filter_left": { "name": "HEPA-Filter Restzeit" },
+      "hepa_filter_percent": { "name": "HEPA-Filter Zustand" },
+      "wick_filter_percent": { "name": "Befeuchterfilter Zustand" },
       "carbon_filter_left": { "name": "Aktivkohlefilter Restzeit" },
       "error_code": { "name": "Fehlercode" },
       "hepa_in_use": { "name": "HEPA-Filter in Benutzung" },
@@ -172,6 +176,14 @@
           "low": "Niedrig",
           "bright": "Hell",
           "auto": "Automatisch"
+        }
+      },
+      "fan_level": { "name": "Lüfterstufe" },
+      "display_indicator": {
+        "name": "Anzeigeindikator",
+        "state": {
+          "fan_speed": "Lüfterstufe im manuellen Modus",
+          "temperature": "Temperatur immer anzeigen"
         }
       }
     },

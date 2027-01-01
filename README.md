@@ -4,7 +4,7 @@
 
 <img src="https://raw.githubusercontent.com/Ka3seBr0t/HA_Philips_Air_Plus/main/brand/logo.png" alt="Philips Air+ integration icon" width="96" height="96">
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Ka3seBr0t&repository=HA_Philips_Air_Plus&category=integration)
 
 A Home Assistant custom integration for devices in the **Philips Air+ app**:
 fans, air purifiers, humidifiers and heaters. It was built for and verified on
@@ -13,12 +13,16 @@ the **CX3550/01** ("Series 3000" stand fan). See
 
 It talks to the Philips cloud (an AWS IoT device shadow over MQTT-over-WSS,
 behind Philips' client-signed *air-matters/gaoda* auth chain), so it needs an
-internet connection. The CX3550 has no local API at all.
+internet connection. Many of these devices can also be controlled without the
+cloud, for example with
+[philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
+This integration does not support that yet.
 
 > **Not** the upstream Versuni/HomeID integration (e.g.
 > `ShorMeneses/philips-airplus-homeassistant`). That one returns "no devices
 > found" for the CX3550 because it targets a different Philips backend. If one
-> of the two does not find your device, try the other.
+> of the two does not find your device, try the other. Remove the first one before:
+> both use the folder `philips_airplus`, so they cannot be installed together.
 
 ## Disclaimer
 
@@ -44,11 +48,23 @@ code for this is short:
 
 ## Setup
 
-### 1. Install via HACS
+### 1. Install from the Marketplace
 
-The integration is in the HACS default list: search for "Philips Air+" in HACS
-or click the badge above, then download it. Or copy `custom_components/philips_airplus/` into
-your HA `config/custom_components/` folder. Restart Home Assistant.
+The integration is in the Home Assistant Marketplace. You do not need to add a
+custom repository:
+
+1. Open **Settings → Marketplace** and search for "Philips Air+", or click the badge
+   above.
+2. Download it.
+3. Restart Home Assistant.
+
+The Marketplace also shows you new versions.
+
+**Home Assistant 2026.10 or older:** the Marketplace is the former HACS and only
+built in since 2026.11. On older versions, use HACS the same way.
+
+**By hand:** copy `custom_components/philips_airplus/` into your HA
+`config/custom_components/` folder and restart Home Assistant.
 
 ### 2. Add the integration
 
@@ -94,19 +110,19 @@ Other devices bound to the Air+ app are detected by their model id:
 | Models | Main entity | Status |
 |---|---|---|
 | CX3550 | `fan` | verified |
-| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate | **not verified yet** |
-| CX3120, CX5120 heaters | `fan` with on/off only, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
+| CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate; fan level select (1–12), display indicator, temperature colour and standby temperature | verified on CX7550/01 (firmware 0.2.9) |
+| CX3120, CX5120 heaters | `fan` with on/off only, key beep, timer, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | sensor values and most controls confirmed on an AC3210, other models **not verified yet** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
-| anything else | `fan` with on/off only, unless the cloud reports a known device type | please report your model |
+| anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |
 
 The "not verified yet" rows use the codes documented by
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
 The Philips Air+ app 3.21.0 uses the same values, but it does not name the
-AC22xx and AC32xx models. Nobody has tested these rows on a real device through
-this integration yet. Whether it works or not, please report it:
+AC22xx and AC32xx models. An HU5710 was tried: on/off and reading the
+values work, changing the mode did not in v0.5.0. Whether it works or not, please report it:
 [How to test a device and send a log](#how-to-test-a-device-and-send-a-log).
 
 Depending on the model you also get a child/pet lock switch, a display
@@ -191,14 +207,14 @@ step 4, use the buttons on the device instead.
 - **The device keeps going unavailable for a moment:** close the Philips phone app.
   The app and Home Assistant can disconnect each other. Home Assistant reconnects
   by itself.
-- **Home Assistant asks you to sign in again:** Philips refused the sign-in when the
-  integration started. Enter your email and the new code. If the cloud just cannot
+- **Home Assistant asks you to sign in again:** Philips refused the sign-in.
+  Enter your email and the new code. If the cloud just cannot
   be reached, Home Assistant tries again by itself (0.5.0 and newer).
 
 ## Repository layout
 
 ```
-custom_components/philips_airplus/   the integration (what HACS installs)
+custom_components/philips_airplus/   the integration (what the Marketplace installs)
 examples/                            example dashboard
 notes/                               development notes (no secrets or personal data)
 scripts/                             development helpers, not needed for normal use

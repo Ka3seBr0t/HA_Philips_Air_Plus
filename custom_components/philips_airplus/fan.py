@@ -3,7 +3,7 @@
 Maps the verified D-code shadow state to a Home Assistant fan entity:
 
   on/off          D03102   power flag 0/1
-  speed 1/2/3     D0310D   fan level (written to D0310C as well)
+  speed 1/2/3     D0310C   fan level (written to D0310D as well, which can lag behind)
   preset_mode     D0310C   17=sleep, 130=natural (reported as -126)
   oscillate       D0320F   write 90=on / 0=off, reported as 23040 / 0
 
@@ -12,7 +12,7 @@ percentage writes the level to D0310D and D0310C, which ends the preset. Setting
 preset writes D0310C and turns the device on, but leaves D0310D alone.
 
 The list above is the CX3550. The CX7550 and AC purifiers with D-codes select both
-speeds and presets through D0310C alone (D0310D is read-only there). Heaters and
+speeds and presets through D0310C alone. Heaters and
 unknown models only get on/off. models.py holds the values per model.
 """
 from __future__ import annotations
@@ -41,13 +41,13 @@ from .models import get_profile, is_classic_purifier
 from .purifier import PurifierFan
 
 # Manual speed level <-> HA percentage (speed_count=3 -> [33, 67, 100]).
-_LEVEL_TO_PCT = {0: 0, 1: 33, 2: 67, 3: 100}
+_LEVEL_TO_PCT = {1: 33, 2: 67, 3: 100}
 
 
 def _pct_to_level(pct: int) -> int:
     if pct <= 0:
         return 0
-    return round(pct / 100 * 3)
+    return max(1, round(pct / 100 * 3))  # a low percentage must not switch the fan off
 
 
 def _norm_mode(v) -> int | None:
@@ -115,23 +115,22 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         return self.coordinator.data or {}
 
     @property
-    def is_on(self) -> bool:
-        return int(self._rep().get(D_POWER, 0)) == 1
+    def is_on(self) -> bool | None:
+        return self.coordinator.power
 
     @property
     def percentage(self) -> int | None:
         if not self._profile.speed_count:
             return None
         rep = self._rep()
-        if int(rep.get(D_POWER, 0)) != 1:
-            return 0
+        if not self.is_on:
+            return None if self.is_on is None else 0
         if self._profile.mode_percentages is not None:
             return self._profile.mode_percentages.get(_norm_mode(rep.get(D_MODE)))
-        level = rep.get(D_SPEED)
-        try:
-            return _LEVEL_TO_PCT.get(int(level), None)
-        except (TypeError, ValueError):
-            return None
+        # After switching on, D0310D can stay 0 while D0310C already holds the level.
+        # In a preset, D0310C holds no level, and D0310D 0 then means "not known".
+        mode = _norm_mode(rep.get(D_MODE))
+        return _LEVEL_TO_PCT.get(mode if mode in _LEVEL_TO_PCT else _norm_mode(rep.get(D_SPEED)))
 
     @property
     def preset_mode(self) -> str | None:
@@ -145,13 +144,13 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
             return False
 
     # ---- commands ----
-    def _desired_for_percentage(self, percentage: int) -> dict:
-        """Shadow patch that runs the device at ``percentage`` (> 0)."""
-        if self._profile.mode_percentages is not None:
-            return {D_POWER: 1, D_MODE: self._profile.mode_for_percentage(percentage)}
-        level = _pct_to_level(percentage)
-        # manual mode mirrors the level
-        return {D_SPEED: level, D_MODE: level, D_POWER: 1 if level > 0 else 0}
+    async def _async_set_mode(self, desired: dict) -> None:
+        """Send a speed or preset and make sure that the device is on."""
+        if self._profile.power_with_mode:
+            desired = {**desired, D_POWER: 1}
+        else:
+            await self.coordinator.async_ensure_on()
+        await self.coordinator.async_set_desired(desired)
 
     async def async_turn_on(
         self,
@@ -173,14 +172,16 @@ class PhilipsAirplusFan(CoordinatorEntity, FanEntity):
         if percentage <= 0:
             await self.async_turn_off()
             return
-        await self.coordinator.async_set_desired(self._desired_for_percentage(percentage))
+        if self._profile.mode_percentages is not None:
+            await self._async_set_mode({D_MODE: self._profile.mode_for_percentage(percentage)})
+            return
+        level = _pct_to_level(percentage)
+        await self._async_set_mode({D_SPEED: level, D_MODE: level})  # the mode mirrors the level
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode not in self._profile.presets:
             return
-        await self.coordinator.async_set_desired(
-            {D_POWER: 1, D_MODE: self._profile.presets[preset_mode]}
-        )
+        await self._async_set_mode({D_MODE: self._profile.presets[preset_mode]})
 
     async def async_oscillate(self, oscillating: bool) -> None:
         await self.coordinator.async_set_desired(

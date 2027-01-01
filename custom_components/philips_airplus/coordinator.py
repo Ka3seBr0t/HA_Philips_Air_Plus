@@ -8,16 +8,21 @@ reliably, so the state is also requested every ``REFRESH_INTERVAL`` seconds.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .const import D_CONNECT_TYPE, REFRESH_INTERVAL
+from .const import D_CONNECT_TYPE, D_POWER, REFRESH_INTERVAL
 from .dcode_diff import diff_reported, format_changes
 
 _LOGGER = logging.getLogger(__name__)
+
+# Wait up to 5 s for the device to report that it is on.
+_POWER_ON_CHECKS = 50
+_POWER_ON_INTERVAL = 0.1
 
 
 class PhilipsAirplusCoordinator(DataUpdateCoordinator):
@@ -91,6 +96,28 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
                 _LOGGER.info("Philips Air+ %s: offline (%s)", self.device_id, error or "disconnected")
             self.async_update_listeners()
 
-    # ---- command helper used by entities ----
+    @property
+    def power(self) -> bool | None:
+        """D03102 as on/off, None while the device has not reported it."""
+        try:
+            return int((self.data or {}).get(D_POWER)) == 1
+        except (TypeError, ValueError):
+            return None
+
+    # ---- command helpers used by entities ----
+    async def async_ensure_on(self) -> None:
+        """Switch the device on if needed and wait until it reports that.
+
+        An HU5710 ignored the mode when it came with the power code (issue #8). The
+        Philips app never combines the two, so the mode has to follow on its own.
+        """
+        if self.power:
+            return
+        await self.async_set_desired({D_POWER: 1})
+        for _ in range(_POWER_ON_CHECKS):
+            if self.power:
+                return
+            await asyncio.sleep(_POWER_ON_INTERVAL)
+
     async def async_set_desired(self, desired: dict) -> None:
         await self.connection.async_set_desired(desired)

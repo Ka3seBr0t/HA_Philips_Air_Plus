@@ -97,8 +97,10 @@ class PurifierEntity(CoordinatorEntity):
             return None
 
     def _as_reported_type(self, key: str, value):
-        """Write strings where the device reports strings, ints where it reports ints."""
+        """Write the type the device reports, or the app's type if it reports nothing."""
         cur = self._rep().get(key)
+        if cur is None:
+            cur = {"cl": False, "aqil": 0, "dt": 0}.get(key)
         if isinstance(cur, bool):
             return bool(value)
         if isinstance(cur, int):
@@ -134,8 +136,9 @@ class PurifierFan(PurifierEntity, FanEntity):
         super().__init__(coordinator, "fan", "purifier")
 
     @property
-    def is_on(self) -> bool:
-        return str(self._get("pwr", "0")) == "1"
+    def is_on(self) -> bool | None:
+        power = self._get("pwr")
+        return None if power is None else str(power) == "1"
 
     @property
     def preset_mode(self) -> str | None:
@@ -148,7 +151,7 @@ class PurifierFan(PurifierEntity, FanEntity):
     @property
     def percentage(self) -> int | None:
         if not self.is_on:
-            return 0
+            return None if self.is_on is None else 0
         om = str(self._get("om", ""))
         if om not in SPEEDS:
             return None
@@ -252,10 +255,10 @@ class PurifierSwitch(PurifierEntity, SwitchEntity):
         return v is True or str(v) == "1"
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self._set(**{self._key: True if isinstance(self._get(self._key), bool) else "1"})
+        await self._set(**{self._key: 1})
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self._set(**{self._key: False if isinstance(self._get(self._key), bool) else "0"})
+        await self._set(**{self._key: 0})
 
 
 def purifier_switches(coordinator) -> list[SwitchEntity]:

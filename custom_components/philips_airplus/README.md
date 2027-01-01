@@ -34,14 +34,12 @@ set, see the repo root [README](../../README.md#other-models).
 
 ### 1. Install
 
-Copy this folder into your HA config:
+The integration is in the Home Assistant Marketplace (HACS before 2026.11). Open
+**Settings → Marketplace**, search for "Philips Air+", download it and restart
+Home Assistant. You do not need to add a custom repository.
 
-```
-custom_components/philips_airplus/
-```
-
-so you have `config/custom_components/philips_airplus/manifest.json`. Restart
-Home Assistant.
+By hand: copy this folder to `config/custom_components/philips_airplus/` and
+restart Home Assistant.
 
 ### 2. Add the integration
 

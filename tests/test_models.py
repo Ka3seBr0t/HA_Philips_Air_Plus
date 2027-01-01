@@ -29,6 +29,22 @@ def test_profile_translations_exist():
         assert set(states) == set(profile.presets)
         assert set(profile.display_options) <= set(entity["select"]["display_brightness"]["state"])
         assert profile.lock_key is None or profile.lock_key in entity["switch"]
+        assert set(profile.indicator_options) <= set(entity["select"]["display_indicator"]["state"])
+        assert all(key in entity["switch"] for key, *_ in profile.setting_switches)
+
+
+def test_fan_levels_match_the_speeds():
+    for profile in models._PROFILES.values():
+        if profile.fan_levels and profile.mode_percentages is not None:
+            # every level must be a speed the fan entity knows, in slider order
+            pct = [profile.mode_percentages[code] for code in profile.fan_levels]
+            assert pct == sorted(pct)
+            assert len(profile.fan_levels) == profile.speed_count
+    cx7550 = models._PROFILES["CX7550"]
+    assert cx7550.level_for_code(81) == 11
+    assert cx7550.level_for_code(82) == 12
+    assert cx7550.level_for_code(55) is None
+    assert cx7550.level_for_code(None) is None
 
 
 def test_classic_models_are_listed_explicitly():

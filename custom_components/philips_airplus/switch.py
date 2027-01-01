@@ -4,6 +4,9 @@ CONFIG-category switches, depending on the model (see models.py):
   * beep           D03130  100=on / 0=off  (key-tone on button press)
   * timer          D03110  on writes 2 (1 h), off writes 0; any value but 0 = on
   * child/pet lock D03103    1=on / 0=off
+  * model settings from ModelProfile.setting_switches, e.g. on the CX7550
+      temperature_color    D03104  100=on / 0=off
+      standby_temperature  D03133    1=on / 0=off
 
 The duration is set in number.py. The remaining minutes (D03211) are read-only and
 shown by a sensor.
@@ -49,6 +52,10 @@ async def async_setup_entry(
             entities.append(PhilipsAirplusTimerSwitch(coordinator))
         if profile.lock_key:
             entities.append(PhilipsAirplusLockSwitch(coordinator, profile.lock_key))
+        entities.extend(
+            PhilipsAirplusSettingSwitch(coordinator, *setting)
+            for setting in profile.setting_switches
+        )
         async_add_entities(entities)
 
 
@@ -146,3 +153,25 @@ class PhilipsAirplusLockSwitch(_AirplusSwitch):
 
     async def async_turn_off(self, **kwargs) -> None:
         await self.coordinator.async_set_desired({D_LOCK: 0})
+
+
+class PhilipsAirplusSettingSwitch(_AirplusSwitch):
+    """A model setting with one value for on and one for off (ModelProfile.setting_switches)."""
+
+    def __init__(
+        self, coordinator: PhilipsAirplusCoordinator, key: str, code: str, on: int, off: int
+    ) -> None:
+        super().__init__(coordinator)
+        self._code, self._on, self._off = code, on, off
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{coordinator.device_id}_{key}"
+
+    @property
+    def is_on(self) -> bool:
+        return self._int(self._code, self._off) == self._on
+
+    async def async_turn_on(self, **kwargs) -> None:
+        await self.coordinator.async_set_desired({self._code: self._on})
+
+    async def async_turn_off(self, **kwargs) -> None:
+        await self.coordinator.async_set_desired({self._code: self._off})

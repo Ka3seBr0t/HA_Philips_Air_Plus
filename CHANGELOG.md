@@ -5,6 +5,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-01
+
+### Added
+- Remaining HEPA filter and humidifier wick life in %, as in the Philips app, if the
+  device reports the full lifetime. (#1)
+- CX7550: **fan level** select with one option per speed (1–12), which is easier
+  to use in dashboards and automations than the 12-step slider. It shows the
+  speed the device runs at (D0310D), also during a preset.
+- CX7550: **display indicator** select (D0312A: fan speed in manual mode /
+  always temperature), **show temperature colour** (D03104) and **show
+  temperature in standby** (D03133) switches.
+- Profiles can declare a fan level select (`fan_levels`), display indicator
+  options and on/off setting switches, so other models need no new entity code.
+
+### Fixed
+- Humidifiers: an HU5710 ignored mode changes. The mode is now sent on its own,
+  as the Philips app does. If the device is off, it is switched on first. Not yet
+  confirmed on a device. (#8)
+- CX7550 and the AC3210 family: speeds and presets are sent the same way.
+  Verified on a CX7550/01. The commands for the CX3550 and AC3360 stay as they were
+  verified.
+- Display brightness on the AC3210 family and the humidifiers: D03104 is written
+  too, as the Philips app does. Not yet tested on a device.
+- CX3550: 1 to 16 % switched the fan off. It now runs at the lowest speed.
+- CX3550: after switching on, the speed was often shown as 0 % although the fan was
+  running. In a preset without a known speed, no percentage is shown.
+- If Philips refuses the sign-in while Home Assistant is running, it now asks for a
+  new sign-in. A token that became invalid early is replaced automatically.
+- After a restart, a device showed as off until it had sent its state. It now shows
+  as unknown, so automations do not react to it.
+- A command that could not be sent now shows an error.
+- Setup: a network problem while sending or checking the code no longer ends the
+  dialog with an unknown error.
+- An APK with several possible signing values no longer writes them to the debug log.
+- Classic purifiers: child lock, light brightness and timer are sent in the right
+  type if the device has not reported them yet.
+
+### Changed
+- README: installation through the Home Assistant Marketplace (formerly HACS),
+  and corrected the claim that the CX3550 has no local API.
+- CX7550: all controls are verified on a CX7550/01 (firmware 0.2.9).
+  (#13, thanks @Jbde98)
+- AC3210: the sensor values and most controls are confirmed on a device. (#1, thanks @Yann-J)
+
 ## [0.5.0] - 2026-12-31
 
 ### Added

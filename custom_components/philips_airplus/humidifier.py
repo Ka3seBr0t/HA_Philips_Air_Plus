@@ -73,8 +73,8 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
         return self._humidity_range[1]
 
     @property
-    def is_on(self) -> bool:
-        return self._int(D_POWER) == 1
+    def is_on(self) -> bool | None:
+        return self.coordinator.power
 
     @property
     def current_humidity(self) -> int | None:
@@ -100,6 +100,5 @@ class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):
         await self.coordinator.async_set_desired({D_HUMIDITY_TARGET: target})
 
     async def async_set_mode(self, mode: str) -> None:
-        await self.coordinator.async_set_desired(
-            {D_POWER: 1, D_MODE: self._profile.presets[mode]}
-        )
+        await self.coordinator.async_ensure_on()
+        await self.coordinator.async_set_desired({D_MODE: self._profile.presets[mode]})

@@ -14,12 +14,12 @@ A device is matched by model number, then by the type the cloud reports. Anythin
 else gets BASIC (on/off only): codes such as D0310C mean something different on a
 heater, so CX3550 values must not be sent to an unknown device.
 
-Sources: CX3550/01, AC3360/11 and AC2889/10 were verified on physical devices
+Sources: CX3550/01, CX7550/01, AC3360/11 and AC2889/10 were verified on physical devices
 through this integration. The other D-code values are the same in the Philips Air+
 app 3.21.0 and in kongo09/philips-airpurifier-coap (same codes over the local API).
 The app picks the values by type and does not contain the numbers AC22xx and AC32xx,
 so for those only the second source applies. The other classic models also come from
-there. None of these are verified on a device over the cloud.
+there. Of these, only the AC3210 is confirmed on a device over the cloud.
 """
 from __future__ import annotations
 
@@ -41,10 +41,21 @@ class ModelProfile:
     # None = CX3550 style: level 1..3 written to both D0310D and D0310C.
     mode_percentages: dict[int, int] | None = None
     speed_count: int = 3
+    # Send the power code together with speed and preset. The app never does that, but
+    # it is verified on the CX3550 and AC3360. Others are switched on separately.
+    power_with_mode: bool = False
     oscillation: int = 0  # D0320F value that turns it on (degrees), 0 = not supported
     timer: bool = True
     lock_key: str | None = None  # translation key of the D03103 lock switch
     display_options: dict[str, int] = field(default_factory=dict)  # D03105
+    # Write D03104 along with D03105, as the app does. Not for the CX7550, where
+    # D03104 is a separate switch, and the AC3360 is verified without it.
+    display_light: bool = False
+    # D0310C/D0310D value of each manual speed, for the "fan level" select. Empty = no select.
+    fan_levels: tuple[int, ...] = ()
+    indicator_options: dict[str, int] = field(default_factory=dict)  # D0312A
+    # (translation key, D-code, value for on, value for off) of extra CONFIG switches.
+    setting_switches: tuple[tuple[str, str, int, int], ...] = ()
     humidifier: bool = False
     # Target humidity (minimum, step). The maximum is always 70 %.
     humidity: tuple[int, int] = (30, 5)
@@ -54,6 +65,13 @@ class ModelProfile:
     def preset_for_mode(self, mode: int | None) -> str | None:
         """Name of an unsigned D0310C value; the table may hold signed bytes."""
         return next((name for name, code in self.presets.items() if code & 0xFF == mode), None)
+
+    def level_for_code(self, code: int | None) -> int | None:
+        """Manual speed (1-based) of a D0310C/D0310D value, None if it is no speed."""
+        try:
+            return self.fan_levels.index(code) + 1
+        except ValueError:
+            return None
 
     def mode_for_percentage(self, percentage: int) -> int:
         """Nearest D0310C mode for a slider position > 0; ties pick the higher one."""
@@ -72,6 +90,7 @@ CX3550 = ModelProfile(
     translation_key="cx3550",
     presets={"sleep": 17, "natural": 130},
     oscillation=90,
+    power_with_mode=True,
 )
 
 _CX7550_SPEEDS = (*range(1, 11), 81, 82)  # D0310C values of speeds 1 to 12
@@ -83,6 +102,13 @@ CX7550 = ModelProfile(
     speed_count=12,
     oscillation=80,
     display_options=DISPLAY_OPTIONS,
+    fan_levels=_CX7550_SPEEDS,
+    # Verified on a CX7550/01 (fw 0.2.9) by switching each setting in the app:
+    indicator_options={"fan_speed": 7, "temperature": 5},
+    setting_switches=(
+        ("temperature_color", "D03104", 100, 0),
+        ("standby_temperature", "D03133", 1, 0),
+    ),
 )
 
 AC3360 = ModelProfile(
@@ -102,6 +128,7 @@ AC3360 = ModelProfile(
     speed_count=100,
     timer=False,
     lock_key="pet_lock",
+    power_with_mode=True,
     display_options=DISPLAY_OPTIONS,
 )
 
@@ -112,6 +139,7 @@ AC3210 = ModelProfile(
     speed_count=5,
     lock_key="child_lock",
     display_options={**DISPLAY_OPTIONS, "auto": 101},
+    display_light=True,
 )
 
 _HU_MODES = {"auto": 0, "sleep": 17, "medium": 19, "high": 65}
@@ -121,6 +149,7 @@ HU5710 = ModelProfile(
     presets=_HU_MODES,
     lock_key="child_lock",
     display_options=DISPLAY_OPTIONS,
+    display_light=True,
     humidifier=True,
 )
 

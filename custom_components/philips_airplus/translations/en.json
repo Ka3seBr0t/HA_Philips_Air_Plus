@@ -25,8 +25,8 @@
     },
     "error": {
       "extract_failed": "Could not find the signing value in that file. Make sure it's the Philips Air+ / Philips HomeCare APK, or try the base APK from your own device instead of a split/config-only download.",
-      "otp_request_failed": "Could not send the verification code. Check the email address and try again.",
-      "otp_verify_failed": "Code verification failed. Check the code and try again (codes expire quickly).",
+      "otp_request_failed": "Could not send the verification code. Check the email address and the internet connection, and try again.",
+      "otp_verify_failed": "Code verification failed. Check the code and the internet connection, and try again (codes expire quickly).",
       "auth_failed": "Could not sign in to the Philips cloud. Check the internet connection and try again, or use an APK from a different source.",
       "no_devices": "No Philips Air+ devices found for this account.",
       "unknown": "Unknown error occurred."
@@ -103,7 +103,9 @@
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Child lock" },
       "button_lights": { "name": "Button lights" },
-      "pet_lock": { "name": "Pet lock" }
+      "pet_lock": { "name": "Pet lock" },
+      "temperature_color": { "name": "Show temperature colour" },
+      "standby_temperature": { "name": "Show temperature in standby" }
     },
     "sensor": {
       "timer_remaining": { "name": "Timer remaining" },
@@ -114,6 +116,8 @@
       "allergen_index": { "name": "Allergen index" },
       "prefilter_clean": { "name": "Pre-filter clean in" },
       "hepa_filter_left": { "name": "HEPA filter remaining" },
+      "hepa_filter_percent": { "name": "HEPA filter life" },
+      "wick_filter_percent": { "name": "Humidifier wick life" },
       "carbon_filter_left": { "name": "Active carbon filter remaining" },
       "error_code": { "name": "Error code" },
       "hepa_in_use": { "name": "HEPA filter in use" },
@@ -172,6 +176,14 @@
           "low": "Low",
           "bright": "Bright",
           "auto": "Auto"
+        }
+      },
+      "fan_level": { "name": "Fan level" },
+      "display_indicator": {
+        "name": "Display indicator",
+        "state": {
+          "fan_speed": "Fan speed in manual mode",
+          "temperature": "Always show temperature"
         }
       }
     },

@@ -145,3 +145,39 @@ async def test_shutdown_releases_a_pending_connack_wait(make):
         await asyncio.sleep(0.02)
         await connection.async_shutdown()
         assert await asyncio.wait_for(task, 1) is False
+
+
+async def test_rejected_sign_in_asks_the_user_and_keeps_retrying(make):
+    connection = make(fetch=MagicMock(side_effect=[dc.auth.AuthRejectedError("no"), INFO]))
+    connection.auth_data = MagicMock()
+    await connection.async_connect()
+    connection.auth_data.start_reauth.assert_called_once()
+    await until(lambda: connection._connected)
+
+
+def test_rejected_token_is_replaced():
+    connection = dc.DeviceConnection(MagicMock(), "dev1", MagicMock(), MagicMock())
+    reply = (401, '{"meta": {"code": 10002}}')
+    with (
+        patch.object(dc.auth, "_request", return_value=reply),
+        pytest.raises(dc.auth.TokenRejectedError),
+    ):
+        connection._fetch_mqtt_info()
+    connection.auth_data.forget_jwt.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "payload", [b"[]", b"null", b'{"state": null}', b'{"state": {"reported": []}}']
+)
+def test_unexpected_replies_are_ignored(payload):
+    connection = dc.DeviceConnection(MagicMock(), "dev1", MagicMock(), None)
+    connection._on_message(None, None, MagicMock(topic="x/get/accepted", payload=payload))
+    connection.hass.loop.call_soon_threadsafe.assert_not_called()
+
+
+async def test_unsent_command_raises(make):
+    connection = make("ok")
+    assert await connection.async_connect()
+    connection._client.publish = lambda *args, **kwargs: MagicMock(rc=4)
+    with pytest.raises(dc.HomeAssistantError, match="not sent"):
+        await connection.async_set_desired({"D03102": 1})

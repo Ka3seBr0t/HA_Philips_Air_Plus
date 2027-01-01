@@ -26,14 +26,22 @@ class OneIdError(Exception):
     """Raised on any Gigya OTP error response."""
 
 
+def _post(method: str, fields: dict) -> dict:
+    """Call Gigya. A network problem or a reply that is not JSON raises OneIdError."""
+    try:
+        r = requests.post(
+            f"{GIGYA_API_URL}/{method}",
+            data={**fields, "apiKey": GIGYA_API_KEY, "format": "json"},
+            timeout=_TIMEOUT,
+        )
+        return r.json()
+    except (requests.RequestException, ValueError) as err:
+        raise OneIdError(f"No usable answer from Philips: {type(err).__name__}") from err
+
+
 def request_otp(email: str) -> str:
     """Trigger the emailed code. Returns the vToken needed to verify it."""
-    r = requests.post(
-        f"{GIGYA_API_URL}/accounts.auth.otp.email.sendCode",
-        data={"email": email, "apiKey": GIGYA_API_KEY, "format": "json"},
-        timeout=_TIMEOUT,
-    )
-    data = r.json()
+    data = _post("accounts.auth.otp.email.sendCode", {"email": email})
     if data.get("errorCode", -1) != 0:
         raise OneIdError(data.get("errorMessage", str(data)))
     vtoken = data.get("vToken")
@@ -44,15 +52,9 @@ def request_otp(email: str) -> str:
 
 def verify_otp(email: str, code: str, vtoken: str) -> str:
     """Verify the emailed code. Returns the gaoda ``user_id`` (Gigya ``UID``)."""
-    r = requests.post(
-        f"{GIGYA_API_URL}/accounts.auth.otp.email.login",
-        data={
-            "email": email, "code": code, "vToken": vtoken,
-            "apiKey": GIGYA_API_KEY, "format": "json",
-        },
-        timeout=_TIMEOUT,
+    data = _post(
+        "accounts.auth.otp.email.login", {"email": email, "code": code, "vToken": vtoken}
     )
-    data = r.json()
     error_code = data.get("errorCode", -1)
     if error_code == 206001:
         raise OneIdError(

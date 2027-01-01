@@ -91,6 +91,7 @@ async def test_cx3550_entities_and_commands_unchanged(hass, setup):
         ("set_preset_mode", {"preset_mode": "natural"}),
         ("oscillate", {"oscillating": True}),
         ("turn_on", {"percentage": 33}),
+        ("turn_on", {"percentage": 10}),
         ("turn_on", {}),
         ("turn_off", {}),
     ):
@@ -102,9 +103,28 @@ async def test_cx3550_entities_and_commands_unchanged(hass, setup):
         {"D03102": 1, "D0310C": 130},
         {"D0320F": 90},
         {"D0310D": 1, "D0310C": 1, "D03102": 1},
+        {"D0310D": 1, "D0310C": 1, "D03102": 1},
         {"D03102": 1},
         {"D03102": 0},
     ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "level", "power", "percentage"),
+    [
+        (1, 0, 1, 33),  # seen on a CX3550/01 after switching it on at 10 %
+        (2, 2, 1, 67),
+        (17, 3, 1, 100),
+        (17, 0, 1, None),
+        (-126, None, 1, None),
+        (2, 0, 0, 0),
+    ],
+)
+async def test_cx3550_percentage(hass, setup, mode, level, power, percentage):
+    await setup("CX3550/01", {"D03102": power, "D0310C": mode, "D0310D": level})
+    state = hass.states.get("fan.dev")
+    assert state.state == ("on" if power else "off")
+    assert state.attributes.get("percentage") == percentage
 
 
 async def test_dcode_log_lines_contain_no_ids(hass, setup, caplog):
@@ -133,13 +153,14 @@ async def test_ac3210(hass, setup):
     """Issue #1: an AC model on D-codes must not be treated as a classic purifier."""
     entry, coordinator = await setup(
         "AC3210/11",
-        {"D0310C": 4, "D03221": 7, "D03120": 2, "D0520D": 700, "D05207": 720, "D0540E": 4000},
+        {"D0310C": 4, "D03221": 7, "D03120": 2, "D0520D": 700, "D05207": 720, "D0540E": 7839, "D05408": 9600},
     )
     assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
         "fan.fan", "switch.beep", "switch.child_lock", "select.display_brightness",
         "sensor.pm25", "sensor.allergen_index", "sensor.prefilter_clean",
-        "sensor.hepa_filter_left",
+        "sensor.hepa_filter_left", "sensor.hepa_filter_percent",
     }
+    assert hass.states.get("sensor.dev_hepa_filter_life").state == "82"
     state = hass.states.get("fan.dev")
     assert state.attributes["percentage"] == 80
     assert state.attributes["preset_mode"] is None
@@ -154,8 +175,13 @@ async def test_ac3210(hass, setup):
         "fan", "turn_on", {"entity_id": "fan.dev", "preset_mode": "auto"}, blocking=True
     )
     assert coordinator.connection.sent == [
-        {"D03102": 1, "D0310C": 3}, {"D03102": 1, "D0310C": 0},
+        {"D0310C": 3}, {"D0310C": 0},
     ]
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.dev_display_brightness", "option": "low"}, blocking=True,
+    )
+    assert coordinator.connection.sent[-1] == {"D03104": 115, "D03105": 115}
 
 
 @pytest.mark.parametrize(
@@ -206,6 +232,8 @@ async def test_cx7550(hass, setup):
     entry, coordinator = await setup("CX7550/10", {"D0310C": 81, "D0320F": 80, "D03105": 115})
     assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
         "fan.fan", "switch.beep", "select.display_brightness",
+        "select.fan_level", "select.display_indicator",
+        "switch.temperature_color", "switch.standby_temperature",
     }
     state = hass.states.get("fan.dev")
     assert state.attributes["percentage"] == 92
@@ -223,10 +251,10 @@ async def test_cx7550(hass, setup):
             "fan", service, {"entity_id": "fan.dev", **data}, blocking=True
         )
     assert coordinator.connection.sent == [
-        {"D03102": 1, "D0310C": 82},
-        {"D03102": 1, "D0310C": 1},
-        {"D03102": 1, "D0310C": 82},
-        {"D03102": 1, "D0310C": -126},
+        {"D0310C": 82},
+        {"D0310C": 1},
+        {"D0310C": 82},
+        {"D0310C": -126},
         {"D0320F": 80},
         {"D0320F": 0},
     ]
@@ -234,6 +262,48 @@ async def test_cx7550(hass, setup):
         coordinator.threadsafe_set_data({**ONLINE, "D0310C": reported})
         await hass.async_block_till_done()
         assert hass.states.get("fan.dev").attributes["preset_mode"] == "natural"
+
+
+async def test_cx7550_fan_level_and_display_settings(hass, setup):
+    """Values from a debug-log sweep on a CX7550/01 (fw 0.2.9) in the Philips app."""
+    entry, coordinator = await setup(
+        "CX7550/01",
+        {"D0310C": 0, "D0310D": 81, "D0312A": 7, "D03104": 100, "D03133": 0},
+    )
+    ids = {e.unique_id.removeprefix("dev1_"): e.entity_id
+           for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    level, indicator = ids["fan_level"], ids["display_indicator"]
+    color, standby = ids["temperature_color"], ids["standby_temperature"]
+
+    # D0310D is the running speed, also in auto: 81 is speed 11
+    assert hass.states.get(level).state == "11"
+    assert hass.states.get(level).attributes["options"] == [str(i) for i in range(1, 13)]
+    assert hass.states.get(indicator).state == "fan_speed"
+    assert hass.states.get(color).state == "on"
+    assert hass.states.get(standby).state == "off"
+
+    for domain, service, entity, data in (
+        ("select", "select_option", level, {"option": "12"}),
+        ("select", "select_option", level, {"option": "4"}),
+        ("select", "select_option", indicator, {"option": "temperature"}),
+        ("switch", "turn_off", color, {}),
+        ("switch", "turn_on", standby, {}),
+    ):
+        await hass.services.async_call(
+            domain, service, {"entity_id": entity, **data}, blocking=True
+        )
+    assert coordinator.connection.sent == [
+        {"D0310C": 82},
+        {"D0310C": 4},
+        {"D0312A": 5},
+        {"D03104": 0},
+        {"D03133": 1},
+    ]
+
+    # A value that is no manual speed shows no option
+    coordinator.threadsafe_set_data({**ONLINE, "D0310D": 55})
+    await hass.async_block_till_done()
+    assert hass.states.get(level).state == "unknown"
 
 
 @pytest.mark.parametrize(
@@ -286,8 +356,22 @@ async def test_hu5710(hass, setup):
             "humidifier", service, {"entity_id": "humidifier.dev", **data}, blocking=True
         )
     assert coordinator.connection.sent == [
-        {"D03128": 55}, {"D03102": 1, "D0310C": 65}, {"D03102": 0}, {"D03102": 1},
+        {"D03128": 55}, {"D0310C": 65}, {"D03102": 0}, {"D03102": 1},
     ]
+
+    coordinator.threadsafe_set_data({**ONLINE, "D03102": 0})
+    await hass.async_block_till_done()
+    coordinator.connection.sent.clear()
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "humidifier", "set_mode", {"entity_id": "humidifier.dev", "mode": "auto"}, blocking=True
+        )
+    )
+    await asyncio.sleep(0.05)
+    assert coordinator.connection.sent == [{"D03102": 1}]  # the mode waits for the device
+    coordinator.threadsafe_set_data(ONLINE)
+    await call
+    assert coordinator.connection.sent == [{"D03102": 1}, {"D0310C": 0}]
 
 
 async def test_classic_purifier_and_shared_filter_log(hass, setup):
@@ -320,6 +404,51 @@ async def test_classic_purifier_and_shared_filter_log(hass, setup):
         "button", "press", {"entity_id": "button.dev_hepa_filter_changed"}, blocking=True
     )
     assert float(hass.states.get("sensor.dev_hepa_filter_in_use").state) == 0
+
+
+async def test_speed_waits_until_the_device_is_on(hass, setup):
+    _, coordinator = await setup("CX7550/10", {"D03102": 0, "D0310C": 1})
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "fan", "turn_on", {"entity_id": "fan.dev", "percentage": 100}, blocking=True
+        )
+    )
+    await asyncio.sleep(0.05)
+    assert coordinator.connection.sent == [{"D03102": 1}]
+    coordinator.threadsafe_set_data(ONLINE)
+    await call
+    assert coordinator.connection.sent == [{"D03102": 1}, {"D0310C": 82}]
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.dev_display_brightness", "option": "off"}, blocking=True,
+    )
+    assert coordinator.connection.sent[-1] == {"D03105": 0}  # D03104 is a separate switch
+
+
+@pytest.mark.parametrize(
+    ("modelid", "entity_id"),
+    [("CX3550/01", "fan.dev"), ("AC2889/10", "fan.dev"), ("HU5710/03", "humidifier.dev")],
+)
+async def test_state_is_unknown_until_the_device_reports(hass, setup, modelid, entity_id):
+    """Showing "off" after a restart would trigger automations."""
+    _, coordinator = await setup(modelid, {})
+    coordinator.threadsafe_set_data({})
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "unknown"
+    coordinator.threadsafe_set_data({"ConnectType": "Online", "D03102": None})
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "unknown"
+
+
+async def test_classic_values_have_the_app_types_when_not_reported(hass, setup):
+    _, coordinator = await setup("AC2889/10", {"pwr": "1"})
+    for domain, service, data in (
+        ("switch", "turn_on", {"entity_id": "switch.dev_child_lock"}),
+        ("switch", "turn_off", {"entity_id": "switch.dev_button_lights"}),
+        ("select", "select_option", {"entity_id": "select.dev_light_brightness", "option": "50"}),
+    ):
+        await hass.services.async_call(domain, service, data, blocking=True)
+    assert coordinator.connection.sent == [{"cl": True}, {"uil": "0"}, {"aqil": 50}]
 
 
 async def test_reload_and_unload(hass, setup):

@@ -19,6 +19,7 @@ from threading import Event
 from urllib.parse import urlparse
 
 import paho.mqtt.client as mqtt
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util.ssl import client_context
 
 from . import airmatters_auth as auth
@@ -85,6 +86,11 @@ class DeviceConnection:
         await self.hass.async_add_executor_job(self._teardown_client)
         try:
             info = await self.hass.async_add_executor_job(self._fetch_mqtt_info)
+        except auth.AuthRejectedError as err:
+            _LOGGER.warning("Philips Air+ %s: sign-in rejected: %s", self.device_id, err)
+            self.coordinator.set_connection_state(connected=False, error=str(err))
+            self.auth_data.start_reauth()
+            return False
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Philips Air+ %s: mqttInfo fetch failed: %s", self.device_id, err)
             self.coordinator.set_connection_state(connected=False, error=str(err))
@@ -147,7 +153,12 @@ class DeviceConnection:
 
     def _fetch_mqtt_info(self) -> dict:
         jwt = self.auth_data.get_jwt()
-        info = auth.get_mqtt_info(jwt, [self.device_id])
+        try:
+            info = auth.get_mqtt_info(jwt, [self.device_id])
+        except auth.TokenRejectedError:
+            # The token may have become invalid early. The next attempt gets a new one.
+            self.auth_data.forget_jwt()
+            raise
         if self.device_id not in info:
             raise RuntimeError(f"mqttInfo returned no entry for {self.device_id}")
         mi = info[self.device_id]
@@ -217,9 +228,11 @@ class DeviceConnection:
             pl = json.loads(msg.payload.decode("utf-8", "replace"))
         except Exception:  # noqa: BLE001
             return
+        if not isinstance(pl, dict):
+            return
         reported = None
         if topic.endswith("/get/accepted"):
-            reported = pl.get("state", {}).get("reported")
+            reported = (pl.get("state") or {}).get("reported")
         elif topic.endswith("/get/rejected"):
             _LOGGER.warning("Philips Air+ %s: shadow/get rejected: %s", self.device_id, pl)
             return
@@ -232,10 +245,10 @@ class DeviceConnection:
             return
         elif topic.endswith("/update/documents"):
             # documents = {"previous":{...},"current":{"state":{"reported":{...}}}}
-            cur = pl.get("current") if isinstance(pl, dict) else None
+            cur = pl.get("current")
             if isinstance(cur, dict):
-                reported = cur.get("state", {}).get("reported")
-        if reported is not None:
+                reported = (cur.get("state") or {}).get("reported")
+        if isinstance(reported, dict):
             self._push_reported(reported)
 
     # -------------------------------------------------------------- loop bridge
@@ -254,11 +267,14 @@ class DeviceConnection:
         if not self._connected:
             await self.async_connect()
         if not self._connected or self._client is None:
-            from homeassistant.exceptions import HomeAssistantError
             raise HomeAssistantError(f"Philips Air+ {self.device_id} not connected")
         payload = json.dumps({"state": {"desired": desired}})
         _LOGGER.debug("Philips Air+ %s: publish desired %s", self.device_id, payload)
         info = self._client.publish(self._topic_update, payload, qos=1)
+        if info.rc != mqtt.MQTT_ERR_SUCCESS:
+            raise HomeAssistantError(
+                f"Philips Air+ {self.device_id}: command not sent ({mqtt.error_string(info.rc)})"
+            )
         # No need to wait: the entity state changes once the device reports the new
         # values on /update/documents.
 
