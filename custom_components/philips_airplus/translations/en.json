@@ -116,6 +116,8 @@
       "allergen_index": { "name": "Allergen index" },
       "prefilter_clean": { "name": "Pre-filter clean in" },
       "hepa_filter_left": { "name": "HEPA filter remaining" },
+      "hepa_filter_percent": { "name": "HEPA filter life" },
+      "wick_filter_percent": { "name": "Humidifier wick life" },
       "carbon_filter_left": { "name": "Active carbon filter remaining" },
       "error_code": { "name": "Error code" },
       "hepa_in_use": { "name": "HEPA filter in use" },

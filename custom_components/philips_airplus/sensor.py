@@ -129,6 +129,12 @@ REPORTED_SENSORS = (
     _filter("wick_filter_left", D_WICK, D_WICK_TOTAL),
 )
 
+# Remaining filter life in %, as the Philips app shows it: (key, code, total code).
+FILTER_PERCENT_SENSORS = (
+    ("hepa_filter_percent", D_HEPA, D_HEPA_TOTAL),
+    ("wick_filter_percent", D_WICK, D_WICK_TOTAL),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -161,6 +167,10 @@ async def async_setup_entry(
             {
                 desc.code: partial(PhilipsAirplusReportedSensor, coordinator, desc)
                 for desc in REPORTED_SENSORS
+            }
+            | {
+                total: partial(PhilipsAirplusFilterPercent, coordinator, key, code, total)
+                for key, code, total in FILTER_PERCENT_SENSORS
             },
         )
 
@@ -198,6 +208,29 @@ class _AirplusSensor(CoordinatorEntity, SensorEntity):
             return int(self._rep().get(code))
         except (TypeError, ValueError):
             return None
+
+
+class PhilipsAirplusFilterPercent(_AirplusSensor):
+    """Remaining filter life in %, from the hours left and the full lifetime."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:air-filter"
+
+    def __init__(
+        self, coordinator: PhilipsAirplusCoordinator, key: str, code: str, total_code: str
+    ) -> None:
+        super().__init__(coordinator)
+        self._code, self._total_code = code, total_code
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{coordinator.device_id}_{key}"
+
+    @property
+    def native_value(self) -> int | None:
+        left, total = self._num(self._code), self._num(self._total_code)
+        if left is None or not total:
+            return None
+        return round(left * 100 / total)
 
 
 class PhilipsAirplusTimerRemaining(_AirplusSensor):

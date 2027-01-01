@@ -113,7 +113,7 @@ Other devices bound to the Air+ app are detected by their model id:
 | CX7550 | `fan`: 12 speeds, presets auto / sleep / natural, oscillate; fan level select (1–12), display indicator, temperature colour and standby temperature | codes verified on CX7550/01 (firmware 0.2.9) |
 | CX3120, CX5120 heaters | `fan` with on/off only, key beep, timer, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
-| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | **not verified yet** |
+| AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | sensor values verified on an AC3210, controls **not verified yet** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
 | anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |
@@ -121,7 +121,7 @@ Other devices bound to the Air+ app are detected by their model id:
 The "not verified yet" rows use the codes documented by
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).
 The Philips Air+ app 3.21.0 uses the same values, but it does not name the
-AC22xx and AC32xx models. So far only one HU5710 was tried: on/off and reading the
+AC22xx and AC32xx models. An HU5710 was tried: on/off and reading the
 values work, changing the mode did not in v0.5.0. Whether it works or not, please report it:
 [How to test a device and send a log](#how-to-test-a-device-and-send-a-log).
 

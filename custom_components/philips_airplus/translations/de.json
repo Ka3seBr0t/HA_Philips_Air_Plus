@@ -116,6 +116,8 @@
       "allergen_index": { "name": "Allergen-Index" },
       "prefilter_clean": { "name": "Vorfilter reinigen in" },
       "hepa_filter_left": { "name": "HEPA-Filter Restzeit" },
+      "hepa_filter_percent": { "name": "HEPA-Filter Zustand" },
+      "wick_filter_percent": { "name": "Befeuchterfilter Zustand" },
       "carbon_filter_left": { "name": "Aktivkohlefilter Restzeit" },
       "error_code": { "name": "Fehlercode" },
       "hepa_in_use": { "name": "HEPA-Filter in Benutzung" },

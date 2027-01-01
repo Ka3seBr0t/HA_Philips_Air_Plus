@@ -153,13 +153,14 @@ async def test_ac3210(hass, setup):
     """Issue #1: an AC model on D-codes must not be treated as a classic purifier."""
     entry, coordinator = await setup(
         "AC3210/11",
-        {"D0310C": 4, "D03221": 7, "D03120": 2, "D0520D": 700, "D05207": 720, "D0540E": 4000},
+        {"D0310C": 4, "D03221": 7, "D03120": 2, "D0520D": 700, "D05207": 720, "D0540E": 7839, "D05408": 9600},
     )
     assert unique_ids(hass, entry) == DIAGNOSTIC | TIMER | {
         "fan.fan", "switch.beep", "switch.child_lock", "select.display_brightness",
         "sensor.pm25", "sensor.allergen_index", "sensor.prefilter_clean",
-        "sensor.hepa_filter_left",
+        "sensor.hepa_filter_left", "sensor.hepa_filter_percent",
     }
+    assert hass.states.get("sensor.dev_hepa_filter_life").state == "82"
     state = hass.states.get("fan.dev")
     assert state.attributes["percentage"] == 80
     assert state.attributes["preset_mode"] is None

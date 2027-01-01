@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.5.1] - 2026-12-31
 
 ### Added
+- Remaining HEPA filter and humidifier wick life in %, as in the Philips app, if the
+  device reports the full lifetime. (#1)
 - CX7550: **fan level** select with one option per speed (1–12), which is easier
   to use in dashboards and automations than the 12-step slider. It shows the
   speed the device runs at (D0310D), also during a preset.
@@ -45,6 +47,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and corrected the claim that the CX3550 has no local API.
 - CX7550 codes are verified on a CX7550/01 (firmware 0.2.9): two debug-log
   sweeps over every setting in the Philips app, then each entity switched from HA.
+  (#13, thanks @Jbde98)
+- The sensor values of the AC3210 are confirmed on a device. (#1, thanks @Yann-J)
 
 ## [0.5.0] - 2026-12-31
 
