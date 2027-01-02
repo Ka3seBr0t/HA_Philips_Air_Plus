@@ -611,6 +611,7 @@ async def test_auto_priority(hass, setup):
         (0, 0xC100, []),  # off
         (1, 0, []),  # water in the tank
         (1, 0xC500, []),  # no tank
+        (1, 0xC800, []),  # switched off because of the empty tank
     ],
 )
 async def test_quick_dry(hass, setup, power, error, sent):
@@ -640,6 +641,7 @@ async def test_quick_dry(hass, setup, power, error, sent):
         ("AC3420/10", {"D0310A": 2}, [{"D03128": 60}]),
         ("AC3737/10", {"D0310A": 4}, [{"D03128": 60}]),
         ("AC3737/10", {"D0310A": 2}, []),  # no tank
+        ("AC3737/10", {}, []),  # the app locks it without the code, too
         ("AC3420/10", {"D03102": 0}, []),
     ],
 )

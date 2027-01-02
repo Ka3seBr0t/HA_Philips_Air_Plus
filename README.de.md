@@ -144,11 +144,11 @@ haben stattdessen Stimmungsleuchten. Der AC3360 hat außerdem Feuer und
 Spaß-Reinigung. Wie in der App lässt sich die Lampe nur ändern, wenn das Gerät
 eingeschaltet ist. **Noch nicht verifiziert.**
 
-**Einstellungen:** Sensoren im Standby, Temperatur im Standby, Display, über 70 % weiter
-befeuchten, Allergie-Schlafmodus, Vorrang im Automatikmodus und automatisches QuickDry
-erscheinen, sobald das Gerät sie meldet. Luftbefeuchter mit QuickDry bekommen außerdem
+**Einstellungen:** Sensorüberwachung im Standby, Temperatur im Standby, Anzeige, Befeuchtung
+fortsetzen über 70 %, Allergie-Ruhemodus, Priorität des Automatikmodus und automatischer
+QuickDry-Modus erscheinen, sobald das Gerät sie meldet. Luftbefeuchter mit QuickDry bekommen außerdem
 einen Schalter und den Fortschritt; QuickDry startet nur mit leerem Tank. AC3420, AC3421
-und AC3737 bekommen eine **Ziel-Luftfeuchtigkeit** (40 bis 70 %). **Noch nicht
+und AC3737 bekommen eine **Zielfeuchtigkeit** (40 bis 70 %). **Noch nicht
 verifiziert.**
 
 **Wassertank:** Die HU-Modelle, AC3420, AC3421 und AC3737 bekommen zwei Sensoren,

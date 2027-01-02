@@ -114,11 +114,11 @@
       }
     },
     "switch": {
-      "standby_sensors": { "name": "Keep sensors on in standby" },
+      "standby_sensors": { "name": "Sensor monitoring in standby" },
       "display": { "name": "Display" },
-      "continue_humidification": { "name": "Continue humidifying above 70 %" },
+      "continue_humidification": { "name": "Continue humidification above 70 %" },
       "allergy_sleep": { "name": "Allergy sleep mode" },
-      "auto_quick_dry": { "name": "Automatic QuickDry" },
+      "auto_quick_dry": { "name": "Auto QuickDry mode" },
       "quick_dry": { "name": "QuickDry" },
       "beep": { "name": "Key beep" },
       "timer": { "name": "Timer" },
@@ -255,6 +255,6 @@
   "exceptions": {
     "device_off": { "message": "This can only be changed while the device is on." },
     "quick_dry_needs_empty_tank": { "message": "QuickDry needs an installed, empty water tank." },
-    "humidity_needs_tank": { "message": "The target humidity can only be set while the water tank is installed." }
+    "humidity_needs_tank": { "message": "The target humidity can only be set while the water tank is installed and filled." }
   }
 }

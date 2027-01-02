@@ -244,10 +244,9 @@ def purifier_sensors(coordinator) -> list[SensorEntity]:
 class PurifierSwitch(PurifierEntity, SwitchEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator, key: str, translation_key: str, icon: str) -> None:
+    def __init__(self, coordinator, key: str, translation_key: str) -> None:
         super().__init__(coordinator, f"purifier_{key}", translation_key)
         self._key = key
-        self._attr_icon = icon
 
     @property
     def is_on(self) -> bool:
@@ -263,8 +262,8 @@ class PurifierSwitch(PurifierEntity, SwitchEntity):
 
 def purifier_switches(coordinator) -> list[SwitchEntity]:
     return [
-        PurifierSwitch(coordinator, "cl", "child_lock", "mdi:lock"),
-        PurifierSwitch(coordinator, "uil", "button_lights", "mdi:lightbulb"),
+        PurifierSwitch(coordinator, "cl", "child_lock"),
+        PurifierSwitch(coordinator, "uil", "button_lights"),
     ]
 
 

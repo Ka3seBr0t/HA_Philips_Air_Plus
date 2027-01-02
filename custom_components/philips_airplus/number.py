@@ -83,7 +83,7 @@ class PhilipsAirplusTargetHumidity(AirplusEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         self._require_on()
-        if self._function and self._int(D_FUNCTION) not in (None, self._function):
+        if self._function and self._int(D_FUNCTION) != self._function:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="humidity_needs_tank"
             )

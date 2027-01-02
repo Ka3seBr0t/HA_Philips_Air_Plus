@@ -201,7 +201,7 @@ class PhilipsAirplusQuickDrySwitch(AirplusEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs) -> None:
         self._require_on()
-        if not self._profile.tank_empty(self._int(D_ERROR) or 0):
+        if not self._profile.quick_dry_ready(self._int(D_ERROR) or 0):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="quick_dry_needs_empty_tank"
             )

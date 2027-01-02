@@ -90,6 +90,10 @@ class ModelProfile:
             return False
         return any(error & bits == bits for bits in (0xC100, 0xC800))
 
+    def quick_dry_ready(self, error: int) -> bool:
+        """Whether the app lets QuickDry start: tank installed and asking for a refill."""
+        return not self.tank_missing(error) and error & 0xC100 == 0xC100
+
     def level_for_code(self, code: int | None) -> int | None:
         """Manual speed (1-based) of a D0310C/D0310D value, None if it is no speed."""
         try:
@@ -208,7 +212,7 @@ AC3737 = replace(
     display_options={"off": 0, "low": 50, "bright": 100},
     water_tank=True,
     target_humidity=True,
-    target_humidity_function=4,  # it reports 2 while the tank is missing
+    target_humidity_function=4,  # 4 = humidifying
 )
 
 # Purifier and fan. The other AMF models can heat, so they stay on BASIC.
