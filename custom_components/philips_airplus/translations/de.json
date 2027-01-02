@@ -38,7 +38,22 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "tank_missing": { "name": "Wassertank fehlt" },
+      "tank_empty": { "name": "Wassertank leer" }
+    },
     "fan": {
+      "purifier_basic": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatisch",
+              "sleep": "Schlafen",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      },
       "cx3550": {
         "state_attributes": {
           "preset_mode": {

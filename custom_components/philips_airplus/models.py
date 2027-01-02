@@ -17,7 +17,7 @@ heater, so CX3550 values must not be sent to an unknown device.
 Sources: CX3550/01, CX7550/01, AC3360/11 and AC2889/10 were verified on physical devices
 through this integration. The other D-code values are the same in the Philips Air+
 app 3.21.0 and in kongo09/philips-airpurifier-coap (same codes over the local API).
-The app picks the values by type and does not contain the numbers AC22xx and AC32xx,
+The app picks the values by type and does not contain the numbers AC095x, AC22xx and AC32xx,
 so for those only the second source applies. The other classic models also come from
 there. Of these, only the AC3210 is confirmed on a device over the cloud.
 """
@@ -46,6 +46,10 @@ class ModelProfile:
     power_with_mode: bool = False
     oscillation: int = 0  # D0320F value that turns it on (degrees), 0 = not supported
     timer: bool = True
+    timer_half_hour: bool = False  # D03110 = 1 means 30 minutes
+    water_tank: bool = False  # D03240 tells whether the water tank is missing or empty
+    # The AC342x report a missing tank as exactly 0x8000, the others as bits 0xC400.
+    tank_missing_exact: bool = False
     lock_key: str | None = None  # translation key of the D03103 lock switch
     display_options: dict[str, int] = field(default_factory=dict)  # D03105
     # Write D03104 along with D03105, as the app does. Not for the CX7550, where
@@ -66,6 +70,21 @@ class ModelProfile:
     def preset_for_mode(self, mode: int | None) -> str | None:
         """Name of an unsigned D0310C value; the table may hold signed bytes."""
         return next((name for name, code in self.presets.items() if code & 0xFF == mode), None)
+
+    def tank_missing(self, error: int) -> bool:
+        """Whether the D03240 value says that the water tank is not installed."""
+        if self.tank_missing_exact:
+            return error & 0xFFFF == 0x8000  # also reported as a signed number
+        return error & 0xC400 == 0xC400
+
+    def tank_empty(self, error: int) -> bool:
+        """Whether the D03240 value says that the installed water tank is empty.
+
+        0xC100 asks for a refill, 0xC800 means the device switched off because of it.
+        """
+        if self.tank_missing(error):
+            return False
+        return any(error & bits == bits for bits in (0xC100, 0xC800))
 
     def level_for_code(self, code: int | None) -> int | None:
         """Manual speed (1-based) of a D0310C/D0310D value, None if it is no speed."""
@@ -90,7 +109,7 @@ _PURIFIER_LAMP = {"off": 0, "air_quality": 1, "ambient": 2}
 BASIC = ModelProfile(translation_key="basic", presets={}, speed_count=0)
 
 # Heaters use BASIC: heating and target temperature are not supported yet.
-CX3120 = replace(BASIC, lock_key="child_lock")
+CX3120 = replace(BASIC, lock_key="child_lock", timer_half_hour=True)
 
 CX3550 = ModelProfile(
     translation_key="cx3550",
@@ -150,6 +169,41 @@ AC3210 = ModelProfile(
     lamp_modes=_PURIFIER_LAMP,
 )
 
+# AC3210 with a humidifier. The target humidity is not supported yet.
+AC3420 = replace(AC3210, water_tank=True, tank_missing_exact=True)
+
+# Small models: modes only, no numbered speeds and no lamp.
+AC0950 = replace(AC3210, mode_percentages=None, speed_count=0, lamp_modes={})
+
+# The AC0850 exists with two firmwares. Only the newer one uses D-codes; the older
+# one ("D03-12" keys) is not supported.
+AC0850 = ModelProfile(
+    translation_key="purifier_basic",
+    presets={"auto": 0, "sleep": 17, "turbo": 18},
+    speed_count=0,
+    timer=False,
+)
+
+# Purifier with humidifier. The target humidity is not supported yet.
+AC3737 = replace(
+    AC0850,
+    mode_percentages={1: 50, 2: 100},
+    speed_count=2,
+    lock_key="child_lock",
+    display_options={"off": 0, "low": 50, "bright": 100},
+    water_tank=True,
+)
+
+# Purifier and fan. The other AMF models can heat, so they stay on BASIC.
+AMF765 = replace(
+    AC0850,
+    mode_percentages={level: level * 10 for level in range(1, 11)},
+    speed_count=10,
+    timer=True,
+    timer_half_hour=True,
+    lock_key="child_lock",
+)
+
 _HU_MODES = {"auto": 0, "sleep": 17, "medium": 19, "high": 65}
 
 HU5710 = ModelProfile(
@@ -160,6 +214,7 @@ HU5710 = ModelProfile(
     display_light=True,
     lamp_modes={"off": 0, "humidity": 1, "ambient": 2},
     humidifier=True,
+    water_tank=True,
 )
 
 # As HU5710, but without a child lock. The humidity steps are those of the app.
@@ -177,10 +232,15 @@ _PROFILES = {
     **dict.fromkeys(
         (
             "AC2210", "AC2220", "AC2221", "AC3210", "AC3220", "AC3221",
-            "AC3420", "AC3421", "AC4220", "AC4221",
+            "AC4220", "AC4221",
         ),
         AC3210,
     ),
+    **dict.fromkeys(("AC3420", "AC3421"), AC3420),
+    "AC0850": AC0850,
+    **dict.fromkeys(("AC0950", "AC0951"), AC0950),
+    "AC3737": AC3737,
+    "AMF765": AMF765,
     "HU5710": HU5710,
     **dict.fromkeys(("HU1509", "HU1510", "HU5600"), HU1509),
     **dict.fromkeys(("HU4209", "HU4210"), HU4209),
@@ -193,6 +253,8 @@ _PROFILES_BY_TYPE = {
     "LavenderLite": AC3360,
     "Unicorn": AC3210,
     "Cobra": AC3210,
+    "Carnation": AC3737,
+    "Pluto": AC0850,
     "Stargazer": HU1509,
     "Marigold": HU4209,
 }

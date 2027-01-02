@@ -31,6 +31,8 @@ def test_profile_translations_exist():
         assert profile.lock_key is None or profile.lock_key in entity["switch"]
         assert set(profile.indicator_options) <= set(entity["select"]["display_indicator"]["state"])
         assert all(key in entity["switch"] for key, *_ in profile.setting_switches)
+        if profile.water_tank:
+            assert set(entity["binary_sensor"]) == {"tank_missing", "tank_empty"}
         lamp_options = {*profile.lamp_modes, *models.LAMP_SCENES}
         assert lamp_options <= set(entity["select"]["lamp"]["state"])
 
@@ -61,7 +63,7 @@ def test_lamp_modes_follow_the_app():
 
 def test_classic_models_are_listed_explicitly():
     assert models.is_classic_purifier({"modelid": "AC2889/10"})
-    for modelid in ("AC3210/11", "AC3360/11", "AC0850/11", "CX3550/01", None):
+    for modelid in ("AC3210/11", "AC3360/11", "AC0850/11", "AC1715/10", "CX3550/01", None):
         assert not models.is_classic_purifier({"modelid": modelid})
 
 
@@ -69,5 +71,31 @@ def test_profile_is_chosen_by_model_then_type():
     assert models.get_profile({"modelid": "CX3550/01"}) is models.CX3550
     assert models.get_profile({"modelid": "HU5710/03", "type": "Stargazer"}) is models.HU5710
     assert models.get_profile({"modelid": "AC3600/10", "type": "Unicorn"}) is models.AC3210
-    for info in ({"modelid": "AC0850/11"}, {"type": "Apollo"}, {}, None):
+    assert models.get_profile({"modelid": "AC0850/11"}) is models.AC0850
+    assert models.get_profile({"modelid": "AC3737/10", "type": "Carnation"}) is models.AC3737
+    # The AMF870 and AMF970 can heat, so their type must not select the AMF765 profile.
+    for info in (
+        {"modelid": "AC1715/10"}, {"modelid": "AMF870/15", "type": "Pegasus"},
+        {"type": "Apollo"}, {}, None,
+    ):
         assert models.get_profile(info) is models.BASIC
+
+
+def test_water_tank_bits():
+    hu, ac = models.HU5710, models.AC3420
+    cases = {  # D03240: (missing, empty)
+        0: (False, False),
+        0xC100: (False, True),
+        0xC100 - 0x10000: (False, True),  # the same bits as a signed number
+        0xC400: (True, False),
+        0xC500: (True, False),
+        0xC800: (False, True),
+        0xC020: (False, False),  # clean the wick
+        0x0100: (False, False),  # one bit alone means nothing
+    }
+    for error, expected in cases.items():
+        assert (hu.tank_missing(error), hu.tank_empty(error)) == expected, hex(error)
+    for error in (0x8000, -0x8000):
+        assert ac.tank_missing(error) and not ac.tank_empty(error)
+        assert not hu.tank_missing(error)
+    assert ac.tank_empty(0xC100) and not ac.tank_missing(0xC100)

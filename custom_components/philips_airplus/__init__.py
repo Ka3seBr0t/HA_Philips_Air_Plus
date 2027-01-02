@@ -23,7 +23,9 @@ from .device_connection import DeviceConnection
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = ["fan", "humidifier", "switch", "sensor", "number", "select", "button"]
+PLATFORMS = [
+    "binary_sensor", "fan", "humidifier", "switch", "sensor", "number", "select", "button",
+]
 
 
 class PhilipsAirplusData:

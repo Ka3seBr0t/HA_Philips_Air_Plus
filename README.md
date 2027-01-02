@@ -114,6 +114,9 @@ Other devices bound to the Air+ app are detected by their model id:
 | CX3120, CX5120 heaters | `fan` with on/off only, key beep, timer, room temperature, child lock (CX3120) | temperature verified on CX3120/01; no heating control yet |
 | AC3360 | `fan`: 8 presets and a matching slider | verified on AC3360/11 (firmware 0.2.1) |
 | AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 speeds, presets auto / sleep / medium / turbo | sensor values and most controls confirmed on an AC3210, other models **not verified yet** |
+| AC0850 (newer firmware), AC0950, AC0951 | `fan` with presets only: auto / sleep / turbo, AC095x also medium | **not verified yet** |
+| AC3737 | `fan`: 2 speeds, presets auto / sleep / turbo | **not verified yet** |
+| AMF765 | `fan`: 10 speeds, presets auto / sleep / turbo | **not verified yet** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
 | anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |
@@ -136,6 +139,10 @@ app: off, air quality (humidity on humidifiers) and the scenes warm, dawn, calm
 and breath. Devices that do not report a scene have ambient instead. The AC3360
 also has fire and fun purification. As in the app, the lamp can only be changed
 while the device is on. **Not verified yet.**
+
+**Water tank:** the HU models, AC3420, AC3421 and AC3737 get two sensors, **water tank
+missing** and **water tank empty**, if the device reports its error code. **Not verified
+yet.**
 
 **AC3360:** presets and slider are the same setting. Slider positions
 1/10/20/35/50/60/85/100 % select auto, sleep, low, medium, high, eco, turbo and

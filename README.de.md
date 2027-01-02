@@ -117,6 +117,9 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | Heizlüfter CX3120, CX5120 | `fan` nur mit An/Aus, Piepton, Timer, Raumtemperatur, Kindersicherung (CX3120) | Temperatur am CX3120/01 verifiziert; noch keine Heizungssteuerung |
 | AC3360 | `fan`: 8 Presets und passender Regler | am AC3360/11 verifiziert (Firmware 0.2.1) |
 | AC2210, AC2220, AC2221, AC3210, AC3220, AC3221, AC3420, AC3421, AC4220, AC4221 | `fan`: 5 Stufen, Presets Automatisch / Schlafen / Mittel / Turbo | Messwerte und die meisten Funktionen am AC3210 bestätigt, andere Modelle **noch nicht verifiziert** |
+| AC0850 (neuere Firmware), AC0950, AC0951 | `fan` nur mit Presets: Automatisch / Schlafen / Turbo, AC095x auch Mittel | **noch nicht verifiziert** |
+| AC3737 | `fan`: 2 Stufen, Presets Automatisch / Schlafen / Turbo | **noch nicht verifiziert** |
+| AMF765 | `fan`: 10 Stufen, Presets Automatisch / Schlafen / Turbo | **noch nicht verifiziert** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
 | alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
@@ -140,6 +143,10 @@ Stimmungen Warm, Morgenrot, Kühl und Luftig. Geräte, die keine Stimmung melden
 haben stattdessen Stimmungsleuchten. Der AC3360 hat außerdem Feuer und
 Spaß-Reinigung. Wie in der App lässt sich die Lampe nur ändern, wenn das Gerät
 eingeschaltet ist. **Noch nicht verifiziert.**
+
+**Wassertank:** Die HU-Modelle, AC3420, AC3421 und AC3737 bekommen zwei Sensoren,
+**Wassertank fehlt** und **Wassertank leer**, sobald das Gerät seinen Fehlercode
+meldet. **Noch nicht verifiziert.**
 
 **AC3360:** Presets und Regler sind dieselbe Einstellung. Die Positionen
 1/10/20/35/50/60/85/100 % wählen Automatisch, Schlafen, Niedrig, Mittel, Hoch,

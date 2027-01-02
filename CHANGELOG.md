@@ -9,6 +9,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Lamp** select for the AC3210 family, AC3360, HU5710, HU5600, HU1509 and HU1510, with
   the modes and scenes of the Philips app (D03135, D03137). It appears if the device
   reports the lamp. Not yet tested on a device. (#1)
+- **Water tank missing** and **water tank empty** sensors for the humidifiers, AC3420,
+  AC3421 and AC3737 (D03240). Not yet tested on a device. (#8)
+- Speeds and presets for the AC0850 (newer firmware), AC0950, AC0951, AC3737 and AMF765.
+  Not yet tested on a device.
+
+### Fixed
+- A filter value of 65535 means "not available" and is no longer shown as hours or %.
+- CX3120: a 30-minute timer set in the Philips app is shown as 0.5 h instead of 0 h.
 
 ## [0.5.1] - 2027-01-01
 

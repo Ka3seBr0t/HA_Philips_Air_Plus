@@ -56,6 +56,7 @@ from .const import (
     MANUFACTURER,
     MICROGRAMS_PER_CUBIC_METER,
     MODEL_CX3550,
+    NOT_AVAILABLE,
 )
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import async_add_when_reported
@@ -228,7 +229,7 @@ class PhilipsAirplusFilterPercent(_AirplusSensor):
     @property
     def native_value(self) -> int | None:
         left, total = self._num(self._code), self._num(self._total_code)
-        if left is None or not total:
+        if left is None or not total or NOT_AVAILABLE in (left, total):
             return None
         return round(left * 100 / total)
 
@@ -323,6 +324,8 @@ class PhilipsAirplusReportedSensor(_AirplusSensor):
     @property
     def native_value(self) -> float | int | None:
         value = self._num(self.entity_description.code)
+        if value == NOT_AVAILABLE:
+            return None
         scale = self.entity_description.scale
         return value if value is None or scale is None else round(value * scale, 1)
 

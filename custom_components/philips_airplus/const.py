@@ -43,6 +43,7 @@ D_TEMP_COLOR = "D03104"   # CX7550 show temperature colour: 100=on / 0=off
 D_STANDBY_TEMP = "D03133" # CX7550 show temperature in standby: 1=on / 0=off
 D_LAMP = "D03135"         # lamp mode (AC/HU), values per model in models.py
 D_LAMP_SCENE = "D03137"   # ambient scene of the lamp: 1=warm, 2=dawn, 3=calm, 4=breath
+D_ERROR = "D03240"        # error bits, e.g. water tank missing / empty
 D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
 
 # Sensors that only some models report; the entities appear once the code does.
@@ -57,6 +58,7 @@ D_HEPA = "D0540E"         # hours left on the NanoProtect HEPA filter; total in 
 D_HEPA_TOTAL = "D05408"
 D_WICK = "D05213"         # hours left on the humidifier wick; total in D05212
 D_WICK_TOTAL = "D05212"
+NOT_AVAILABLE = 65535     # a filter without a valid value; the app hides it
 
 # Device meta codes (reported only)
 D_NAME = "D01S03"

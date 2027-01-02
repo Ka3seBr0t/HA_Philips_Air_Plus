@@ -457,6 +457,83 @@ async def test_no_lamp_without_the_code_or_an_app_control(hass, setup, modelid, 
     assert "select.lamp" not in unique_ids(hass, entry)
 
 
+@pytest.mark.parametrize(
+    ("modelid", "error", "missing", "empty"),
+    [
+        ("HU5710/03", 0, "off", "off"),
+        ("HU5710/03", 0xC100, "off", "on"),
+        ("HU4209/10", 0xC400, "on", "off"),
+        ("AC3420/10", -0x8000, "on", "off"),
+        ("AC3737/10", 0xC100, "off", "on"),
+    ],
+)
+async def test_water_tank(hass, setup, modelid, error, missing, empty):
+    _, coordinator = await setup(modelid, {"D03240": error})
+    assert hass.states.get("binary_sensor.dev_water_tank_missing").state == missing
+    assert hass.states.get("binary_sensor.dev_water_tank_empty").state == empty
+    coordinator.threadsafe_set_data({**ONLINE, "D03240": 0})
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.dev_water_tank_missing").state == "off"
+    assert hass.states.get("binary_sensor.dev_water_tank_empty").state == "off"
+
+
+@pytest.mark.parametrize(
+    ("modelid", "reported"), [("AC3210/11", {"D03240": 0}), ("HU5710/03", {})]
+)
+async def test_no_water_tank_sensor(hass, setup, modelid, reported):
+    entry, _ = await setup(modelid, reported)
+    assert not {"binary_sensor.tank_missing", "binary_sensor.tank_empty"} & unique_ids(hass, entry)
+
+
+async def test_invalid_filter_values_are_unknown(hass, setup):
+    await setup("AC3210/11", {"D0540E": 65535, "D05408": 4800, "D0520D": 300, "D05207": 720})
+    assert hass.states.get("sensor.dev_hepa_filter_remaining").state == "unknown"
+    assert hass.states.get("sensor.dev_hepa_filter_life").state == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("modelid", "code", "hours"),
+    [("CX3120/01", 1, 0.5), ("CX3120/01", 2, 1), ("CX3550/01", 1, 0), ("AMF765/10", 1, 0.5)],
+)
+async def test_half_hour_timer(hass, setup, modelid, code, hours):
+    await setup(modelid, {"D03110": code})
+    assert float(hass.states.get("number.dev_timer_duration").state) == hours
+
+
+@pytest.mark.parametrize(
+    ("modelid", "presets", "step", "entities"),
+    [
+        ("AC0850/11", ["auto", "sleep", "turbo"], None, set()),
+        (
+            "AC0950/10", ["auto", "sleep", "medium", "turbo"], None,
+            TIMER | {"switch.child_lock", "select.display_brightness"},
+        ),
+        (
+            "AC3737/10", ["auto", "sleep", "turbo"], 50,
+            {"switch.child_lock", "select.display_brightness"},
+        ),
+        ("AMF765/10", ["auto", "sleep", "turbo"], 10, TIMER | {"switch.child_lock"}),
+    ],
+)
+async def test_models_added_in_0_6(hass, setup, modelid, presets, step, entities):
+    entry, coordinator = await setup(modelid, {"D0310C": 17, "D03135": 0})
+    assert unique_ids(hass, entry) == DIAGNOSTIC | {"fan.fan", "switch.beep"} | entities
+    attributes = hass.states.get("fan.dev").attributes
+    assert attributes["preset_modes"] == presets
+    assert attributes["preset_mode"] == "sleep"
+    assert attributes.get("percentage_step") == step
+    await hass.services.async_call(
+        "fan", "set_preset_mode", {"entity_id": "fan.dev", "preset_mode": "turbo"}, blocking=True
+    )
+    expected = [{"D0310C": 18}]
+    if step:
+        await hass.services.async_call(
+            "fan", "set_percentage", {"entity_id": "fan.dev", "percentage": 100}, blocking=True
+        )
+        expected.append({"D0310C": 100 // step})
+    assert coordinator.connection.sent == expected
+
+
 async def test_classic_purifier_and_shared_filter_log(hass, setup):
     from homeassistant.helpers.storage import Store
 

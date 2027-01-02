@@ -1,7 +1,7 @@
 """Number platform for Philips Air+: auto-off timer duration in hours.
 
 The device stores the duration in D03110 as hours + 1 (2 = 1 h .. 13 = 12 h), 0 is
-off. Writing it also starts the timer. The remaining minutes (D03211) are read-only
+off. On the CX3120 and AMF765, 1 is 30 minutes. Writing it also starts the timer. The remaining minutes (D03211) are read-only
 and shown by a sensor.
 """
 from __future__ import annotations
@@ -61,6 +61,7 @@ class PhilipsAirplusTimerNumber(CoordinatorEntity, NumberEntity):
         super().__init__(coordinator)
         self.coordinator = coordinator
         self._attr_unique_id = f"{coordinator.device_id}_timer_hours"
+        self._half_hour = get_profile(coordinator.device_info).timer_half_hour
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -85,7 +86,9 @@ class PhilipsAirplusTimerNumber(CoordinatorEntity, NumberEntity):
             code = int(rep.get(D_TIMER_ACT))
         except (TypeError, ValueError):
             return None
-        # Code 1 is not valid (the device changes it to 2), so below 2 means off.
+        if code == 1 and self._half_hour:
+            return 0.5
+        # Elsewhere code 1 is not valid (a CX3550 changes it to 2), so below 2 means off.
         return 0 if code < 2 else code - TIMER_CODE_OFFSET
 
     async def async_set_native_value(self, value: float) -> None:
