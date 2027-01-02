@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Lamp** select for the AC3210 family, AC3360, HU5710, HU5600, HU1509 and HU1510, with
+  the modes and scenes of the Philips app (D03135, D03137). It appears if the device
+  reports the lamp. Not yet tested on a device. (#1)
+
 ## [0.5.1] - 2027-01-01
 
 ### Added

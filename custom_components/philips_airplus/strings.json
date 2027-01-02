@@ -185,6 +185,21 @@
           "fan_speed": "Fan speed in manual mode",
           "temperature": "Always show temperature"
         }
+      },
+      "lamp": {
+        "name": "Lamp",
+        "state": {
+          "off": "Off",
+          "air_quality": "Air quality",
+          "humidity": "Humidity",
+          "ambient": "Ambient",
+          "warm": "Warm",
+          "dawn": "Dawn",
+          "calm": "Calm",
+          "breath": "Breath",
+          "fire": "Fire",
+          "fun_purification": "Fun purification"
+        }
       }
     },
     "button": {
@@ -206,5 +221,8 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "lamp_while_off": { "message": "The lamp can only be changed while the device is on." }
   }
 }

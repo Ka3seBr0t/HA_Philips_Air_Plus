@@ -130,6 +130,13 @@ brightness select, and sensors for PM2.5, allergen index, gas index,
 temperature, humidity and remaining filter hours. These sensors appear as soon
 as the device reports the value.
 
+**Lamp:** the AC2210 to AC4221 models in the table, the AC3360, HU5710, HU5600,
+HU1509 and HU1510 get a **lamp** select with the same choices as the Philips
+app: off, air quality (humidity on humidifiers) and the scenes warm, dawn, calm
+and breath. Devices that do not report a scene have ambient instead. The AC3360
+also has fire and fun purification. As in the app, the lamp can only be changed
+while the device is on. **Not verified yet.**
+
 **AC3360:** presets and slider are the same setting. Slider positions
 1/10/20/35/50/60/85/100 % select auto, sleep, low, medium, high, eco, turbo and
 pet hair boost. Measured on one unit: sleep 3.0 W, low 5.2 W, medium 9.8 W,

@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -372,6 +373,88 @@ async def test_hu5710(hass, setup):
     coordinator.threadsafe_set_data(ONLINE)
     await call
     assert coordinator.connection.sent == [{"D03102": 1}, {"D0310C": 0}]
+
+
+SCENES = ["warm", "dawn", "calm", "breath"]
+
+
+@pytest.mark.parametrize(
+    ("modelid", "scene", "options", "commands"),
+    [
+        (
+            "AC3210/11",
+            1,
+            ["off", "air_quality", *SCENES],
+            {
+                "off": {"D03135": 0},
+                "air_quality": {"D03135": 1},
+                "warm": {"D03135": 2, "D03137": 1},
+                "breath": {"D03135": 2, "D03137": 4},
+            },
+        ),
+        (
+            "HU5710/03",
+            0,  # reported until a scene was used for the first time
+            ["off", "humidity", *SCENES],
+            {"humidity": {"D03135": 1}, "calm": {"D03135": 2, "D03137": 3}},
+        ),
+        (
+            "AC3360/11",
+            None,
+            ["off", "air_quality", "ambient", "fire", "fun_purification"],
+            {"ambient": {"D03135": 2}, "fire": {"D03135": 3}, "fun_purification": {"D03135": 4}},
+        ),
+    ],
+)
+async def test_lamp_commands(hass, setup, modelid, scene, options, commands):
+    """One select as in the Philips app, which sends mode and scene together."""
+    _, coordinator = await setup(modelid, {"D03135": 0, "D03137": scene})
+    state = hass.states.get("select.dev_lamp")
+    assert state.state == "off"
+    assert state.attributes["options"] == options
+    for option in commands:
+        await hass.services.async_call(
+            "select", "select_option", {"entity_id": "select.dev_lamp", "option": option},
+            blocking=True,
+        )
+    assert coordinator.connection.sent == list(commands.values())
+
+
+@pytest.mark.parametrize(
+    ("mode", "scene", "option"),
+    [
+        (0, 3, "off"),  # off and air quality keep the last scene
+        (1, 3, "air_quality"),
+        (2, 1, "warm"),
+        (2, 2, "dawn"),
+        (2, 3, "calm"),
+        (2, 4, "breath"),
+        (2, 0, "unknown"),
+        (2, None, "ambient"),
+        (9, 1, "unknown"),
+    ],
+)
+async def test_lamp_state(hass, setup, mode, scene, option):
+    await setup("AC4221/11", {"D03135": mode, "D03137": scene})
+    assert hass.states.get("select.dev_lamp").state == option
+
+
+async def test_lamp_is_not_changed_while_the_device_is_off(hass, setup):
+    _, coordinator = await setup("AC3210/11", {"D03102": 0, "D03135": 0, "D03137": 1})
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "select", "select_option", {"entity_id": "select.dev_lamp", "option": "warm"},
+            blocking=True,
+        )
+    assert coordinator.connection.sent == []
+
+
+@pytest.mark.parametrize(
+    ("modelid", "reported"), [("AC3210/11", {}), ("HU4209/10", {"D03135": 1})]
+)
+async def test_no_lamp_without_the_code_or_an_app_control(hass, setup, modelid, reported):
+    entry, _ = await setup(modelid, reported)
+    assert "select.lamp" not in unique_ids(hass, entry)
 
 
 async def test_classic_purifier_and_shared_filter_log(hass, setup):

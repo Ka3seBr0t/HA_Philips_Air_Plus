@@ -41,6 +41,8 @@ D_DISPLAY = "D03105"      # display brightness (AC/HU): 0=off, 115=low, 123=brig
 D_INDICATOR = "D0312A"    # CX7550 display indicator setting: 7=fan speed in manual mode, 5=always temperature
 D_TEMP_COLOR = "D03104"   # CX7550 show temperature colour: 100=on / 0=off
 D_STANDBY_TEMP = "D03133" # CX7550 show temperature in standby: 1=on / 0=off
+D_LAMP = "D03135"         # lamp mode (AC/HU), values per model in models.py
+D_LAMP_SCENE = "D03137"   # ambient scene of the lamp: 1=warm, 2=dawn, 3=calm, 4=breath
 D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
 
 # Sensors that only some models report; the entities appear once the code does.

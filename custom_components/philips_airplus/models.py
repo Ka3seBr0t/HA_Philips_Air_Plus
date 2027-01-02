@@ -51,6 +51,7 @@ class ModelProfile:
     # Write D03104 along with D03105, as the app does. Not for the CX7550, where
     # D03104 is a separate switch, and the AC3360 is verified without it.
     display_light: bool = False
+    lamp_modes: dict[str, int] = field(default_factory=dict)  # D03135, empty = no lamp
     # D0310C/D0310D value of each manual speed, for the "fan level" select. Empty = no select.
     fan_levels: tuple[int, ...] = ()
     indicator_options: dict[str, int] = field(default_factory=dict)  # D0312A
@@ -80,6 +81,11 @@ class ModelProfile:
             key=lambda item: (abs(item[1] - percentage), -item[1]),
         )[0]
 
+
+# D03137 values. The app offers them instead of a plain "ambient" (D03135 = 2) on every
+# device with a lamp that reports the code.
+LAMP_SCENES = {"warm": 1, "dawn": 2, "calm": 3, "breath": 4}
+_PURIFIER_LAMP = {"off": 0, "air_quality": 1, "ambient": 2}
 
 BASIC = ModelProfile(translation_key="basic", presets={}, speed_count=0)
 
@@ -130,6 +136,7 @@ AC3360 = ModelProfile(
     lock_key="pet_lock",
     power_with_mode=True,
     display_options=DISPLAY_OPTIONS,
+    lamp_modes={**_PURIFIER_LAMP, "fire": 3, "fun_purification": 4},
 )
 
 AC3210 = ModelProfile(
@@ -140,6 +147,7 @@ AC3210 = ModelProfile(
     lock_key="child_lock",
     display_options={**DISPLAY_OPTIONS, "auto": 101},
     display_light=True,
+    lamp_modes=_PURIFIER_LAMP,
 )
 
 _HU_MODES = {"auto": 0, "sleep": 17, "medium": 19, "high": 65}
@@ -150,12 +158,14 @@ HU5710 = ModelProfile(
     lock_key="child_lock",
     display_options=DISPLAY_OPTIONS,
     display_light=True,
+    lamp_modes={"off": 0, "humidity": 1, "ambient": 2},
     humidifier=True,
 )
 
 # As HU5710, but without a child lock. The humidity steps are those of the app.
 HU1509 = replace(HU5710, lock_key=None, humidity_without_quick_dry=(40, 10))
-HU4209 = replace(HU5710, lock_key=None, humidity=(30, 10))
+# The app has no lamp control for the HU4209.
+HU4209 = replace(HU5710, lock_key=None, humidity=(30, 10), lamp_modes={})
 
 # Model number without the region suffix ("/11") -> profile.
 _PROFILES = {

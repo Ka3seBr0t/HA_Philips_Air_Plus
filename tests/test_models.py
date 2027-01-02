@@ -31,6 +31,8 @@ def test_profile_translations_exist():
         assert profile.lock_key is None or profile.lock_key in entity["switch"]
         assert set(profile.indicator_options) <= set(entity["select"]["display_indicator"]["state"])
         assert all(key in entity["switch"] for key, *_ in profile.setting_switches)
+        lamp_options = {*profile.lamp_modes, *models.LAMP_SCENES}
+        assert lamp_options <= set(entity["select"]["lamp"]["state"])
 
 
 def test_fan_levels_match_the_speeds():
@@ -45,6 +47,16 @@ def test_fan_levels_match_the_speeds():
     assert cx7550.level_for_code(82) == 12
     assert cx7550.level_for_code(55) is None
     assert cx7550.level_for_code(None) is None
+
+
+def test_lamp_modes_follow_the_app():
+    lamps = {name: list(profile.lamp_modes) for name, profile in models._PROFILES.items()}
+    assert lamps["AC3210"] == ["off", "air_quality", "ambient"]
+    assert lamps["HU5710"] == lamps["HU1509"] == ["off", "humidity", "ambient"]
+    assert lamps["AC3360"] == ["off", "air_quality", "ambient", "fire", "fun_purification"]
+    # The app has no lamp control for these.
+    for name in ("HU4209", "HU4210", "CX3550", "CX7550", "CX3120"):
+        assert lamps[name] == []
 
 
 def test_classic_models_are_listed_explicitly():

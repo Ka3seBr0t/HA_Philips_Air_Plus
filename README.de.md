@@ -133,6 +133,14 @@ Auswahl für die Displayhelligkeit und Sensoren für PM2.5, Allergenindex,
 Gasindex, Temperatur, Luftfeuchtigkeit und Filter-Reststunden. Diese Sensoren
 erscheinen, sobald das Gerät den Wert meldet.
 
+**Lampe:** Die Modelle AC2210 bis AC4221 aus der Tabelle, der AC3360 und die
+HU5710, HU5600, HU1509 und HU1510 bekommen eine Auswahl **Lampe** wie in der
+Philips-App: Aus, Luftqualität (bei Luftbefeuchtern Luftfeuchtigkeit) und die
+Stimmungen Warm, Morgenrot, Kühl und Luftig. Geräte, die keine Stimmung melden,
+haben stattdessen Stimmungsleuchten. Der AC3360 hat außerdem Feuer und
+Spaß-Reinigung. Wie in der App lässt sich die Lampe nur ändern, wenn das Gerät
+eingeschaltet ist. **Noch nicht verifiziert.**
+
 **AC3360:** Presets und Regler sind dieselbe Einstellung. Die Positionen
 1/10/20/35/50/60/85/100 % wählen Automatisch, Schlafen, Niedrig, Mittel, Hoch,
 Öko, Turbo und Fellhaar-Boost. An einem Gerät gemessen: Schlafen 3,0 W,

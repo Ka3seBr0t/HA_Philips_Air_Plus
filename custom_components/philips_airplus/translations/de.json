@@ -185,6 +185,21 @@
           "fan_speed": "Lüfterstufe im manuellen Modus",
           "temperature": "Temperatur immer anzeigen"
         }
+      },
+      "lamp": {
+        "name": "Lampe",
+        "state": {
+          "off": "Aus",
+          "air_quality": "Luftqualität",
+          "humidity": "Luftfeuchtigkeit",
+          "ambient": "Stimmungsleuchten",
+          "warm": "Warm",
+          "dawn": "Morgenrot",
+          "calm": "Kühl",
+          "breath": "Luftig",
+          "fire": "Feuer",
+          "fun_purification": "Spaß-Reinigung"
+        }
       }
     },
     "button": {
@@ -206,5 +221,8 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "lamp_while_off": { "message": "Die Lampe lässt sich nur ändern, wenn das Gerät eingeschaltet ist." }
   }
 }
