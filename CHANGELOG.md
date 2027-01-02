@@ -30,6 +30,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - HU5600, HU1509 and HU1510: child lock, if the device reports the quick-dry setting.
 
 ### Changed
+- The older purifiers listed above had only on/off before. Their former key beep and timer
+  entities stay behind as unavailable and can be deleted.
 - AC0850 and AC3737 no longer have timer entities, because these models have no timer in
   the Philips app. Entities that stay behind can be deleted.
 

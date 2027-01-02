@@ -77,14 +77,14 @@ def test_lamp_modes_follow_the_app():
         assert lamps[name] == []
 
 
-def test_classic_models_are_listed_explicitly():
+def test_d_code_models_are_not_classic():
     assert models.is_classic_purifier({"modelid": "AC2889/10"})
     for modelid in ("AC3210/11", "AC3360/11", "AC0850/11", "AC1715/10", "CX3550/01", None):
         assert not models.is_classic_purifier({"modelid": modelid})
 
 
 def test_classic_profile_follows_the_app():
-    """By model number first, then by the firmware name (the app's class selection)."""
+    """By model number, then firmware name. Without one, the second source decides."""
     cases = {
         ("AC2889/10", None): classic.COMFORT,
         ("AC3259/10", "Ms4408"): classic.COMFORT,
@@ -94,7 +94,8 @@ def test_classic_profile_follows_the_app():
         ("AC3829/10", None): classic.MARIO,
         ("AC4558/50", None): classic.O2,
         ("AC4236/10", None): classic.MARTE,
-        ("AC3854/50", "unknown"): classic.MARS_WIFI,
+        ("AC3858/50", "unknown"): classic.MARS_WIFI,
+        ("AC3858/51", None): classic.MARTE,
         ("AC2939/10", None): classic.MARS_LIGHT,
         ("AC5665/00", None): None,
         ("AC1715/10", "0.1.0"): None,
@@ -102,7 +103,13 @@ def test_classic_profile_follows_the_app():
         ("", "Ms1234"): None,
     }
     for (modelid, firmware), profile in cases.items():
-        assert models.get_classic_profile({"modelid": modelid, "swversion": firmware}) is profile
+        assert models.get_classic_profile({"modelid": modelid, "swversion": firmware}) == profile
+    for modelid in ("AC4236/00", "AC3021/00", "AC3858/00"):  # Chinese variants
+        found = models.get_classic_profile({"modelid": modelid})
+        assert (found.speeds, found.speeds_wifi_62, found.child_lock) == ((), (), False)
+        assert list(found.presets) == ["sleep", "turbo"]
+    assert not models.get_classic_profile({"modelid": "AC3854/50"}).child_lock
+    assert models.is_classic_purifier({"modelid": "AC2889/10", "type": "Pluto"})
     assert models.get_classic_profile({"type": "Unicorn", "swversion": "Ms4408"}) is None
     assert models.get_classic_profile(None) is None
 

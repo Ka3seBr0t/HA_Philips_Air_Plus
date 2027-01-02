@@ -123,8 +123,8 @@ Other devices bound to the Air+ app are detected by their model id:
 | AC1214 | `fan`: 4 speeds, modes auto / night sensing | **not verified yet** |
 | AC4550, AC4558 | `fan`: 4 speeds (sleep / 1 / 2 / turbo), mode auto | **not verified yet** |
 | AC2936, AC2939, AC2958, AC2959 | `fan`: modes auto / sleep / gentle / turbo | **not verified yet** |
-| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: 2 speeds, modes auto / sleep / turbo, some also allergy sleep. Units with an older firmware have no speeds | **not verified yet** |
-| anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |
+| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: 2 speeds, modes auto / sleep / turbo, some also allergy sleep. Chinese variants and some units with an older firmware have no speeds | **not verified yet** |
+| anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type or the model belongs to an older series (AC12xx, AC27xx, AC28xx, AC45xx, AC56xx, firmware name Ms2xxx to Ms4xxx) | please report your model |
 
 The "not verified yet" rows use the codes documented by
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap).

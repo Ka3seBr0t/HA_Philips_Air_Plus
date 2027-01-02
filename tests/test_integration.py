@@ -836,11 +836,47 @@ async def test_purifier_with_humidifier(hass, setup):
     coordinator.threadsafe_set_data({**ONLINE, **reported, "pwr": "0", "func": "PH"})
     await hass.async_block_till_done()
     assert hass.states.get(entity_id).state == "off"
+    await hass.services.async_call(
+        "humidifier", "turn_off", {"entity_id": entity_id}, blocking=True
+    )
+    assert coordinator.connection.sent == sent  # already off
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(
-            "humidifier", "turn_on", {"entity_id": entity_id}, blocking=True
+            "humidifier", "set_humidity", {"entity_id": entity_id, "humidity": 50}, blocking=True
         )
-    assert coordinator.connection.sent == sent
+    call = hass.async_create_task(
+        hass.services.async_call("humidifier", "turn_on", {"entity_id": entity_id}, blocking=True)
+    )
+    await asyncio.sleep(0.05)
+    assert coordinator.connection.sent == [*sent, {"pwr": "1"}]
+    coordinator.threadsafe_set_data({"ConnectType": "Online", **reported})
+    await call
+    assert coordinator.connection.sent == [*sent, {"pwr": "1"}, {"func": "PH"}]
+
+
+async def test_reported_firmware_wins_over_the_device_list(hass, setup):
+    entry, coordinator = await setup("AC3858/50", {"pwr": "1", "mode": "AG"}, swversion="Ms4407")
+    assert "switch.purifier_cl" not in unique_ids(hass, entry)
+    for _ in range(2):
+        coordinator.threadsafe_set_data({**ONLINE, "pwr": "1", "mode": "AG", "swversion": "Ms4408"})
+        await hass.async_block_till_done()
+    assert "switch.purifier_cl" in unique_ids(hass, entry)
+    assert "allergy_sleep" in hass.states.get("fan.dev").attributes["preset_modes"]
+
+
+async def test_ac2889_entities_are_unchanged(hass, setup):
+    entry, _ = await setup("AC2889/10", {"pwr": "1", "mode": "P"})
+    sensors = {"pm25", "iaql", "fltsts0", "fltsts1", "fltsts2", "dtrs", "err"}
+    filters = ("hepa", "carbon", "prefilter")
+    assert unique_ids(hass, entry) == (
+        DIAGNOSTIC
+        | {"fan.fan", "switch.purifier_cl", "switch.purifier_uil"}
+        | {f"select.purifier_{key}" for key in ("mode", "aqil", "ddp", "dt")}
+        | {f"sensor.purifier_{key}" for key in sensors}
+        | {f"button.filterlog_{key}_changed" for key in filters}
+        | {f"sensor.filterlog_{key}_{kind}" for key in filters for kind in ("in_use", "average")}
+    )
+    assert hass.states.get("fan.dev").attributes["preset_modes"] == ["auto"]
 
 
 async def test_speed_waits_until_the_device_is_on(hass, setup):

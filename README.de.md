@@ -126,8 +126,8 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | AC1214 | `fan`: 4 Stufen, Modi Automatisch / Night Sense | **noch nicht verifiziert** |
 | AC4550, AC4558 | `fan`: 4 Stufen (Schlafen / 1 / 2 / Turbo), Modus Automatisch | **noch nicht verifiziert** |
 | AC2936, AC2939, AC2958, AC2959 | `fan`: Modi Automatisch / Schlafen / Schonend / Turbo | **noch nicht verifiziert** |
-| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: 2 Stufen, Modi Automatisch / Schlafen / Turbo, manche auch Allergie-Ruhemodus. Geräte mit älterer Firmware haben keine Stufen | **noch nicht verifiziert** |
-| alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
+| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: 2 Stufen, Modi Automatisch / Schlafen / Turbo, manche auch Allergie-Ruhemodus. Chinesische Varianten und manche Geräte mit älterer Firmware haben keine Stufen | **noch nicht verifiziert** |
+| alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp oder das Modell gehört zu einer älteren Reihe (AC12xx, AC27xx, AC28xx, AC45xx, AC56xx, Firmware-Name Ms2xxx bis Ms4xxx) | bitte Modell melden |
 
 Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
 [philips-airpurifier-coap](https://github.com/kongo09/philips-airpurifier-coap)

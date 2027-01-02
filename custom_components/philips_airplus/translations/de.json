@@ -194,7 +194,7 @@
         "state": {
           "allergen_index": "Allergen-Index",
           "pm25": "PM2.5",
-          "gas": "Gas"
+          "gas": "Gaskonzentration"
         }
       },
       "timer": {

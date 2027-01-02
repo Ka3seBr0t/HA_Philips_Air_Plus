@@ -48,13 +48,22 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import UnitOfTime
+from homeassistant.core import callback
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .classic_models import ClassicProfile
 from .const import DOMAIN, MICROGRAMS_PER_CUBIC_METER
 from .entity import AirplusEntity
 from .models import get_classic_profile
+
+
+def current_profile(coordinator) -> ClassicProfile:
+    """Profile by the firmware the device reports; the cloud's device list can be older."""
+    info = coordinator.device_info or {}
+    firmware = (coordinator.data or {}).get("swversion") or info.get("swversion")
+    return get_classic_profile({**info, "swversion": firmware}) or get_classic_profile(info)
 
 
 class PurifierEntity(AirplusEntity):
@@ -62,10 +71,13 @@ class PurifierEntity(AirplusEntity):
 
     def __init__(self, coordinator, key: str, translation_key: str | None) -> None:
         super().__init__(coordinator)
-        self._profile = get_classic_profile(coordinator.device_info)
         self._attr_unique_id = f"{coordinator.device_id}_{key}"
         if translation_key:
             self._attr_translation_key = translation_key
+
+    @property
+    def _profile(self) -> ClassicProfile:
+        return current_profile(self.coordinator)
 
     def _rep(self) -> dict:
         return self.coordinator.data or {}
@@ -131,7 +143,10 @@ class PurifierFan(PurifierAutoEntity, FanEntity):
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "fan", "purifier")
-        self._attr_preset_modes = [PRESET_AUTO, *self._profile.presets]
+
+    @property
+    def preset_modes(self) -> list[str]:
+        return [PRESET_AUTO, *self._profile.presets]
 
     @property
     def _speeds(self) -> tuple[str, ...]:
@@ -283,10 +298,23 @@ class PurifierSwitch(PurifierEntity, SwitchEntity):
 
 
 def purifier_switches(coordinator) -> list[SwitchEntity]:
-    switches: list[SwitchEntity] = [PurifierSwitch(coordinator, "uil", "button_lights")]
-    if get_classic_profile(coordinator.device_info).child_lock:
-        switches.append(PurifierSwitch(coordinator, "cl", "child_lock"))
-    return switches
+    return [PurifierSwitch(coordinator, "uil", "button_lights")]
+
+
+@callback
+def async_add_child_lock(entry, coordinator, async_add_entities) -> None:
+    """Add the child lock once the firmware is known to have one."""
+    added = False
+
+    @callback
+    def _check() -> None:
+        nonlocal added
+        if not added and current_profile(coordinator).child_lock:
+            added = True
+            async_add_entities([PurifierSwitch(coordinator, "cl", "child_lock")])
+
+    _check()
+    entry.async_on_unload(coordinator.async_add_listener(_check))
 
 
 # ------------------------------------------------------------------ selects
@@ -400,12 +428,12 @@ class PurifierHumidifier(PurifierEntity, HumidifierEntity):
         return self._int("rhset")
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        self._require_on()
+        await self.coordinator.async_ensure_on({"pwr": "1"})
         await self._set(func="PH")
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        self._require_on()
-        await self._set(func="P")
+        if self.coordinator.power is not False:  # a device that is off does not humidify
+            await self._set(func="P")
 
     async def async_set_humidity(self, humidity: int) -> None:
         """As in the app, a target also starts humidifying."""

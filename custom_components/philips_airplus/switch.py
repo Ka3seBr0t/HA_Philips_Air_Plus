@@ -44,7 +44,7 @@ from .const import (
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import AirplusEntity, async_add_when_reported
 from .models import REPORTED_SETTINGS, get_profile, is_classic_purifier
-from .purifier import purifier_switches
+from .purifier import async_add_child_lock, purifier_switches
 
 
 async def async_setup_entry(
@@ -54,6 +54,7 @@ async def async_setup_entry(
     for coordinator in store["coordinators"].values():
         if is_classic_purifier(coordinator.device_info):
             async_add_entities(purifier_switches(coordinator))
+            async_add_child_lock(entry, coordinator, async_add_entities)
             continue
         profile = get_profile(coordinator.device_info)
         entities: list[SwitchEntity] = [PhilipsAirplusBeepSwitch(coordinator)]

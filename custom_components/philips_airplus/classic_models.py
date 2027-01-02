@@ -30,7 +30,7 @@ class ClassicProfile:
     power_with_mode: bool = False
     speed_mode: str | None = "M"  # "mode" sent with a speed
     speed_after_mode: bool = False  # send "om" on its own after "mode"
-    light_with_brightness: bool = True  # send "uil" along with "aqil", as the app does
+    light_with_brightness: bool = True  # send "uil" with "aqil", as the app does
     display_key: str = "ddp"  # key that reports the display setting; written is always "ddp"
     gas: bool = False  # has a gas sensor
     carbon_filter: bool = True
@@ -122,7 +122,7 @@ _BY_NUMBER_PREFIX = {
 # Sold in China only, with other modes than the rest of the AC56xx.
 _NOT_SUPPORTED = ("AC5665",)
 
-# Used if the cloud does not name an Ms firmware (second source only).
+# Used if the cloud does not name an Ms firmware (second source only, as is the child lock).
 _MARS_BY_NUMBER = {
     **dict.fromkeys(("AC2936", "AC2939", "AC2958", "AC2959"), MARS_LIGHT),
     **dict.fromkeys(("AC3836", "AC3854", "AC3858"), MARS_WIFI),
@@ -131,6 +131,9 @@ _MARS_BY_NUMBER = {
         MARTE,
     ),
 }
+_MARTE_MODEL_IDS = ("AC3854/51", "AC3858/51", "AC3858/83", "AC3858/86")
+_NO_LOCK = ("AC3021", "AC3836")
+_NO_LOCK_IDS = ("AC3854/50",)
 
 
 def _mars_profile(firmware: int, chinese: bool) -> ClassicProfile | None:
@@ -154,6 +157,20 @@ def find_classic_profile(modelid: str, firmware: object) -> ClassicProfile | Non
     for prefix, profile in _BY_NUMBER_PREFIX.items():
         if number.startswith(prefix):
             return profile
+    chinese = "/0" in modelid
     match = re.fullmatch(r"Ms(\d{4})", str(firmware or "").strip())
-    profile = _mars_profile(int(match[1]), chinese="/0" in modelid) if match else None
-    return profile or _MARS_BY_NUMBER.get(number)
+    if match and (profile := _mars_profile(int(match[1]), chinese)):
+        return profile
+    return _mars_by_number(number, modelid, chinese)
+
+
+def _mars_by_number(number: str, modelid: str, chinese: bool) -> ClassicProfile | None:
+    """Profile without a firmware name; leaves out what may not exist on the unit."""
+    profile = _MARS_BY_NUMBER.get(number)
+    if profile is None or profile is MARS_LIGHT:
+        return profile
+    if chinese:
+        return replace(MARS, child_lock=False)
+    if modelid in _MARTE_MODEL_IDS:
+        return MARTE
+    return replace(profile, child_lock=modelid not in _NO_LOCK_IDS and number not in _NO_LOCK)

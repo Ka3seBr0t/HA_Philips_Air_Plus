@@ -8,7 +8,7 @@ Two shadow dialects exist on the Air+ cloud:
 * **classic keys** (``pwr``, ``mode``, ``om``, ...): older AC purifiers, handled
   in ``purifier.py`` with the profiles of ``classic_models.py``. The model number
   does not tell the dialect (AC3259 is classic, AC3210 and AC3360 use D-codes), so
-  the classic models are listed explicitly.
+  they are chosen by model number prefix or firmware name, as in the app.
 
 A device is matched by model number, then by the type the cloud reports. Anything
 else gets BASIC (on/off only): codes such as D0310C mean something different on a
@@ -289,10 +289,14 @@ def _model_number(device_info: dict | None) -> str:
     return _model_id(device_info).split("/")[0].strip()
 
 
+# The app checks these types before the classic model numbers, all others after them.
+_TYPES_BEFORE_CLASSIC = ("Cobra", "Unicorn", "LavenderLite")
+
+
 def get_classic_profile(device_info: dict | None) -> ClassicProfile | None:
     """Profile of a purifier whose shadow uses the classic keys, None for other devices."""
     info = device_info or {}
-    if _model_number(info) in _PROFILES or info.get("type") in _PROFILES_BY_TYPE:
+    if _model_number(info) in _PROFILES or info.get("type") in _TYPES_BEFORE_CLASSIC:
         return None
     return find_classic_profile(_model_id(info), info.get("swversion"))
 
