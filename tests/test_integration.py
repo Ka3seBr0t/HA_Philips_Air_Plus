@@ -322,7 +322,8 @@ async def test_humidity_steps_follow_the_app(
     attributes = hass.states.get("humidifier.dev").attributes
     assert (attributes["min_humidity"], attributes["max_humidity"]) == (minimum, 70)
     assert attributes["target_humidity_step"] == step
-    assert "switch.child_lock" not in unique_ids(hass, entry)
+    # The app shows the child lock only together with the quick-dry codes.
+    assert ("switch.child_lock" in unique_ids(hass, entry)) is ("D03138" in reported)
     for humidity in (minimum, 55):
         await hass.services.async_call(
             "humidifier", "set_humidity",
