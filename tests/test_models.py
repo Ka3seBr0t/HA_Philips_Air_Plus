@@ -28,6 +28,9 @@ def test_every_control_has_a_name_and_an_icon():
             if platform == "select" and "state" in icon:
                 assert set(icon["state"]) <= set(entity[platform][key]["state"])
     assert set(icons["sensor"]) <= set(entity["sensor"])
+    for key, fan in entity["fan"].items():
+        presets = fan["state_attributes"]["preset_mode"]["state"]
+        assert set(icons["fan"][key]["state_attributes"]["preset_mode"]["state"]) == set(presets)
     for key, *_ in models.REPORTED_SETTINGS:
         assert key in entity["switch"]
 
@@ -108,23 +111,21 @@ def test_mars_firmware_decides_modes_and_child_lock():
     def find(firmware, modelid="AC3858/50"):
         return models.get_classic_profile({"modelid": modelid, "swversion": firmware})
 
-    def speeds(profile, wifi=None):
-        return [speed for speed, _ in profile.speed_steps(wifi)]
-
-    full = ["s", "1", "2", "t"]
-    assert speeds(find("Ms2105")) == ["s", "gt", "t"]
-    assert speeds(find("Ms4408")) == full
-    assert find("Ms4408").presets == {"allergy_sleep": "AS"}
-    assert speeds(find("Ms4408", "AC4236/00")) == ["s", "t"]  # Chinese model
+    light, full = find("Ms2105"), find("Ms4408")
+    assert (light.available_speeds(None), list(light.presets)) == ((), ["sleep", "gentle", "turbo"])
+    assert full.available_speeds(None) == ("1", "2")
+    assert full.presets == {"sleep": "S", "turbo": "T", "allergy_sleep": "AS"}
+    chinese = find("Ms4408", "AC4236/00")
+    assert (chinese.available_speeds(None), list(chinese.presets)) == ((), ["sleep", "turbo"])
     for wifi, expected in (
-        (None, ["s", "t"]),
-        ("AWS_Philips_AIR@61.9", ["s", "t"]),
-        ("AWS_Philips_AIR@62.1", full),
-        ("62.1@x", full),
-        ("AWS_Philips_AIR", ["s", "t"]),
+        (None, ()),
+        ("AWS_Philips_AIR@61.9", ()),
+        ("AWS_Philips_AIR@62.1", ("1", "2")),
+        ("62.1@x", ("1", "2")),
+        ("AWS_Philips_AIR", ()),
     ):
-        assert speeds(find("Ms4305"), wifi) == expected
-    assert speeds(find("Ms4101"), "AWS_Philips_AIR@70") == ["s", "t"]
+        assert find("Ms4305").available_speeds(wifi) == expected
+    assert find("Ms4101").available_speeds("AWS_Philips_AIR@70") == ()
     locks = {"Ms2102": False, "Ms2103": True, "Ms3307": False, "Ms3308": True, "Ms3408": False,
              "Ms3409": True, "Ms4307": False, "Ms4308": True, "Ms4407": False, "Ms4408": True}
     assert {firmware: find(firmware).child_lock for firmware in locks} == locks

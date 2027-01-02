@@ -162,6 +162,10 @@ FILTER_PERCENT_SENSORS = (
     ("hepa_filter_percent", D_HEPA, D_HEPA_TOTAL),
     ("wick_filter_percent", D_WICK, D_WICK_TOTAL),
 )
+CLASSIC_FILTER_PERCENT = (
+    ("hepa_filter_percent", "fltsts1", "flttotal1"),
+    ("carbon_filter_percent", "fltsts2", "flttotal2"),
+)
 
 
 async def async_setup_entry(
@@ -186,6 +190,11 @@ async def async_setup_entry(
                 {
                     desc.code: partial(PhilipsAirplusReportedSensor, coordinator, desc)
                     for desc in _classic_sensors(classic)
+                }
+                | {
+                    total: partial(PhilipsAirplusFilterPercent, coordinator, key, code, total)
+                    for key, code, total in CLASSIC_FILTER_PERCENT
+                    if classic.carbon_filter or key != "carbon_filter_percent"
                 },
             )
             continue

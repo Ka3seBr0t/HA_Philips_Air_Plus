@@ -14,6 +14,120 @@
         }
       }
     },
+    "fan": {
+      "purifier_basic": {
+        "default": "mdi:air-purifier",
+        "state": {
+          "off": "mdi:air-purifier-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "auto": "mdi:fan-auto",
+              "sleep": "mdi:power-sleep",
+              "turbo": "mdi:rocket-launch"
+            }
+          }
+        }
+      },
+      "cx3550": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "sleep": "mdi:power-sleep",
+              "natural": "mdi:weather-windy"
+            }
+          }
+        }
+      },
+      "cx7550": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "auto": "mdi:fan-auto",
+              "sleep": "mdi:power-sleep",
+              "natural": "mdi:weather-windy"
+            }
+          }
+        }
+      },
+      "purifier": {
+        "default": "mdi:air-purifier",
+        "state": {
+          "off": "mdi:air-purifier-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "auto": "mdi:fan-auto",
+              "allergy_sleep": "mdi:flower-pollen",
+              "sleep": "mdi:power-sleep",
+              "gentle": "mdi:feather",
+              "turbo": "mdi:rocket-launch",
+              "night_sense": "mdi:weather-night"
+            }
+          }
+        }
+      },
+      "ac3360": {
+        "default": "mdi:air-purifier",
+        "state": {
+          "off": "mdi:air-purifier-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "auto": "mdi:fan-auto",
+              "sleep": "mdi:power-sleep",
+              "low": "mdi:fan-speed-1",
+              "medium": "mdi:fan-speed-2",
+              "high": "mdi:fan-speed-3",
+              "eco": "mdi:leaf",
+              "turbo": "mdi:rocket-launch",
+              "pet_hair_boost": "mdi:paw"
+            }
+          }
+        }
+      },
+      "ac3210": {
+        "default": "mdi:air-purifier",
+        "state": {
+          "off": "mdi:air-purifier-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:circle-medium",
+            "state": {
+              "auto": "mdi:fan-auto",
+              "sleep": "mdi:power-sleep",
+              "medium": "mdi:fan-speed-2",
+              "turbo": "mdi:rocket-launch"
+            }
+          }
+        }
+      }
+    },
+    "humidifier": {
+      "purifier_humidifier": {
+        "default": "mdi:air-humidifier",
+        "state": {
+          "off": "mdi:air-humidifier-off"
+        }
+      }
+    },
     "number": {
       "timer_hours": {
         "default": "mdi:timer-cog-outline"
@@ -131,11 +245,6 @@
         "state": {
           "off": "mdi:timer-off-outline"
         }
-      }
-    },
-    "humidifier": {
-      "purifier_humidifier": {
-        "default": "mdi:air-humidifier"
       }
     }
   }

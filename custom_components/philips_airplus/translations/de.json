@@ -80,7 +80,11 @@
           "preset_mode": {
             "state": {
               "auto": "Automatisch",
-              "allergy_sleep": "Allergie-Ruhemodus"
+              "allergy_sleep": "Allergie-Ruhemodus",
+              "sleep": "Schlafen",
+              "gentle": "Schonend",
+              "turbo": "Turbo",
+              "night_sense": "Night Sense"
             }
           }
         }
@@ -142,6 +146,7 @@
       "hepa_filter_percent": { "name": "HEPA-Filter Zustand" },
       "wick_filter_percent": { "name": "Befeuchterfilter Zustand" },
       "carbon_filter_left": { "name": "Aktivkohlefilter Restzeit" },
+      "carbon_filter_percent": { "name": "Aktivkohlefilter Zustand" },
       "error_code": { "name": "Fehlercode" },
       "hepa_in_use": { "name": "HEPA-Filter in Benutzung" },
       "hepa_average": { "name": "HEPA-Filter Durchschnitt" },

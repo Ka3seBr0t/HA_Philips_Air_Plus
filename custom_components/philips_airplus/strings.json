@@ -80,7 +80,11 @@
           "preset_mode": {
             "state": {
               "auto": "Auto",
-              "allergy_sleep": "Allergy sleep"
+              "allergy_sleep": "Allergy sleep",
+              "sleep": "Sleep",
+              "gentle": "Gentle",
+              "turbo": "Turbo",
+              "night_sense": "Night sensing"
             }
           }
         }
@@ -142,6 +146,7 @@
       "hepa_filter_percent": { "name": "HEPA filter life" },
       "wick_filter_percent": { "name": "Humidifier wick life" },
       "carbon_filter_left": { "name": "Active carbon filter remaining" },
+      "carbon_filter_percent": { "name": "Active carbon filter life" },
       "error_code": { "name": "Error code" },
       "hepa_in_use": { "name": "HEPA filter in use" },
       "hepa_average": { "name": "HEPA filter average lifetime" },

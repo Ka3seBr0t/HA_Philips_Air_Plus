@@ -21,8 +21,8 @@ purifier keys (the same names as the local CoAP/HTTP API) instead of D-codes
 Writes mirror the reported value type (strings stay strings, ints stay ints).
 
 Design notes
-* The fan exposes a single ``auto`` preset plus a speed slider (sleep, 1, 2, 3,
-  turbo; fewer steps on some models). HA's HomeKit bridge maps an ``auto`` preset onto
+* The slider holds the speeds (AC2889: sleep, 1, 2, 3, turbo). The presets are ``auto``
+  and, on models where sleep or turbo are modes of their own, those modes. HA's HomeKit bridge maps an ``auto`` preset onto
   the Air Purifier "Auto/Manual" target state but turns every *other* preset
   into an extra switch, so the auto program (general/allergen/bacteria) is a
   separate select entity instead of more presets.
@@ -52,7 +52,6 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .classic_models import SpeedStep
 from .const import DOMAIN, MICROGRAMS_PER_CUBIC_METER
 from .entity import AirplusEntity
 from .models import get_classic_profile
@@ -126,28 +125,29 @@ class PurifierAutoEntity(PurifierEntity):
 
 
 class PurifierFan(PurifierAutoEntity, FanEntity):
-    """Power, speed steps and auto mode."""
+    """Power, speed steps and modes."""
 
     _attr_name = None  # use the device name
-    _attr_supported_features = (
-        FanEntityFeature.TURN_ON
-        | FanEntityFeature.TURN_OFF
-        | FanEntityFeature.SET_SPEED
-        | FanEntityFeature.PRESET_MODE
-    )
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "fan", "purifier")
         self._attr_preset_modes = [PRESET_AUTO, *self._profile.presets]
 
     @property
-    def _steps(self) -> tuple[SpeedStep, ...]:
+    def _speeds(self) -> tuple[str, ...]:
         """Read per state, the WiFi version arrives after the setup."""
-        return self._profile.speed_steps(self._get("WifiVersion"))
+        return self._profile.available_speeds(self._get("WifiVersion"))
+
+    @property
+    def supported_features(self) -> FanEntityFeature:
+        features = (
+            FanEntityFeature.TURN_ON | FanEntityFeature.TURN_OFF | FanEntityFeature.PRESET_MODE
+        )
+        return features | FanEntityFeature.SET_SPEED if self._speeds else features
 
     @property
     def speed_count(self) -> int:
-        return len(self._steps)
+        return len(self._speeds) or 1  # Home Assistant divides by it
 
     @property
     def is_on(self) -> bool | None:
@@ -167,18 +167,15 @@ class PurifierFan(PurifierAutoEntity, FanEntity):
     def percentage(self) -> int | None:
         if not self.is_on:
             return None if self.is_on is None else 0
-        mode, om = str(self._get("mode", "")), str(self._get("om", ""))
-        steps = self._steps
-        # Steps such as sleep are modes of their own; the others are told by the speed.
-        own_mode = [n for n, (_, values) in enumerate(steps, 1) if values.get("mode") == mode != "M"]
-        by_speed = [n for n, (speed, _) in enumerate(steps, 1) if speed == om]
-        found = own_mode or by_speed
-        return round(found[0] * 100 / len(steps)) if found else None
+        speed = str(self._get("om", ""))
+        if speed not in self._speeds:
+            return None
+        return round((self._speeds.index(speed) + 1) * 100 / len(self._speeds))
 
     async def async_turn_on(self, percentage=None, preset_mode=None, **kwargs: Any) -> None:
         if preset_mode:
             await self.async_set_preset_mode(preset_mode)
-        elif percentage:
+        elif percentage and self._speeds:
             await self.async_set_percentage(percentage)
         else:
             await self._set(pwr="1")
@@ -190,9 +187,10 @@ class PurifierFan(PurifierAutoEntity, FanEntity):
         if percentage <= 0:
             await self.async_turn_off()
             return
-        steps = self._steps
-        step = max(1, min(len(steps), round(percentage * len(steps) / 100)))
-        await self._start(steps[step - 1][1])
+        speeds = self._speeds
+        step = max(1, min(len(speeds), round(percentage * len(speeds) / 100)))
+        mode = {"mode": self._profile.speed_mode} if self._profile.speed_mode else {}
+        await self._start({**mode, "om": speeds[step - 1]})
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode == PRESET_AUTO:

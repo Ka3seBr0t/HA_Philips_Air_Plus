@@ -697,21 +697,17 @@ async def test_classic_purifier_and_shared_filter_log(hass, setup):
 CLASSIC_SPEED_CASES = [
     # model, firmware, percentage, sent
     ("AC2889/10", None, 20, [{"pwr": "1", "mode": "M", "om": "s"}]),
-    ("AC1214/10", None, 20, [{"mode": "N"}]),
     ("AC1214/10", None, 100, [{"mode": "M"}, {"om": "t"}]),
-    ("AC2729/10", None, 20, [{"mode": "S"}]),
-    ("AC3829/10", None, 80, [{"mode": "M", "om": "3"}]),
+    ("AC2729/10", None, 25, [{"mode": "M", "om": "1"}]),
+    ("AC3829/10", None, 75, [{"mode": "M", "om": "3"}]),
     ("AC4558/50", None, 50, [{"om": "1"}]),
-    ("AC2939/10", "Ms2105", 67, [{"mode": "GT"}]),
     ("AC4236/10", "Ms4408", 50, [{"mode": "M", "om": "1"}]),
-    ("AC4236/10", "Ms4408", 100, [{"mode": "T"}]),
-    ("AC3858/50", "Ms4305", 100, [{"mode": "T"}]),
 ]
 
 
 @pytest.mark.parametrize(("modelid", "firmware", "percentage", "sent"), CLASSIC_SPEED_CASES)
 async def test_classic_speeds(hass, setup, modelid, firmware, percentage, sent):
-    _, coordinator = await setup(modelid, {"pwr": "1", "mode": "P", "om": "1"}, swversion=firmware)
+    _, coordinator = await setup(modelid, {"pwr": "1", "mode": "P"}, swversion=firmware)
     await hass.services.async_call(
         "fan", "set_percentage", {"entity_id": "fan.dev", "percentage": percentage}, blocking=True
     )
@@ -724,27 +720,53 @@ async def test_classic_speeds(hass, setup, modelid, firmware, percentage, sent):
     assert state.attributes["preset_mode"] is None
 
 
-async def test_classic_wifi_version_adds_speeds_later(hass, setup):
-    _, coordinator = await setup("AC3858/50", {"pwr": "1", "mode": "S"}, swversion="Ms4305")
-    assert hass.states.get("fan.dev").attributes["percentage"] == 50
+@pytest.mark.parametrize(
+    ("modelid", "firmware", "preset", "mode"),
+    [
+        ("AC1214/10", None, "night_sense", "N"),
+        ("AC2729/10", None, "sleep", "S"),
+        ("AC2939/10", "Ms2105", "gentle", "GT"),
+        ("AC3858/50", "Ms4305", "turbo", "T"),
+        ("AC4236/10", "Ms4408", "allergy_sleep", "AS"),
+    ],
+)
+async def test_classic_modes_are_presets(hass, setup, modelid, firmware, preset, mode):
+    _, coordinator = await setup(modelid, {"pwr": "1", "mode": "P"}, swversion=firmware)
+    await hass.services.async_call(
+        "fan", "set_preset_mode", {"entity_id": "fan.dev", "preset_mode": preset}, blocking=True
+    )
+    assert coordinator.connection.sent == [{"mode": mode}]
+    coordinator.threadsafe_set_data({**ONLINE, "pwr": "1", "mode": mode, "om": "s"})
+    await hass.async_block_till_done()
+    state = hass.states.get("fan.dev")
+    assert state.attributes["preset_mode"] == preset
+    assert state.attributes.get("percentage") is None
+
+
+async def test_classic_wifi_version_adds_the_slider_later(hass, setup):
+    reported = {"pwr": "1", "mode": "M", "om": "2"}
+    _, coordinator = await setup("AC3858/50", reported, swversion="Ms4305")
+    assert "percentage" not in hass.states.get("fan.dev").attributes
     coordinator.threadsafe_set_data(
-        {**ONLINE, "pwr": "1", "mode": "S", "WifiVersion": "AWS_Philips_AIR@62.1"}
+        {**ONLINE, **reported, "WifiVersion": "AWS_Philips_AIR@62.1"}
     )
     await hass.async_block_till_done()
     attributes = hass.states.get("fan.dev").attributes
-    assert (attributes["percentage"], attributes["percentage_step"]) == (25, 25)
+    assert (attributes["percentage"], attributes["percentage_step"]) == (100, 50)
 
 
 async def test_ac4236_presets_and_filters(hass, setup):
     entry, coordinator = await setup(
-        "AC4236/10", {"pwr": "1", "mode": "AG", "ddp": "0", "rddp": "2", "tvoc": 1},
+        "AC4236/10", {"pwr": "1", "mode": "AG", "ddp": "0", "rddp": "2", "tvoc": 1,
+                      "fltsts1": 1200, "flttotal1": 4800, "flttotal2": 2400},
         swversion="Ms4408",
     )
     state = hass.states.get("fan.dev")
-    assert state.attributes["preset_modes"] == ["auto", "allergy_sleep"]
+    assert state.attributes["preset_modes"] == ["auto", "sleep", "turbo", "allergy_sleep"]
     assert state.attributes["preset_mode"] == "auto"
     assert hass.states.get("select.dev_display").state == "gas"
     assert hass.states.get("sensor.dev_gas_index").state == "1"
+    assert hass.states.get("sensor.dev_hepa_filter_life").state == "25"
     ids = unique_ids(hass, entry)
     assert "switch.purifier_cl" in ids
     assert not [key for key in ids if "carbon" in key or "fltsts2" in key]

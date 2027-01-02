@@ -24,7 +24,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   AC4231, AC4236, AC4550 and AC4558. The AC2729 and AC3829 also get a humidifier, humidity,
   temperature and the water tank sensors. Not yet tested on a device.
 - AC5659 and AC5660: gas as display value and the gas index, if the device reports it.
-- Icons for all controls.
+- Classic purifiers: remaining HEPA and active carbon filter life in %, if the device
+  reports the full lifetime.
+- Icons for all controls, for purifiers and for their modes.
 - HU5600, HU1509 and HU1510: child lock, if the device reports the quick-dry setting.
 
 ### Changed
