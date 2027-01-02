@@ -132,6 +132,11 @@
           "off": "mdi:timer-off-outline"
         }
       }
+    },
+    "humidifier": {
+      "purifier_humidifier": {
+        "default": "mdi:air-humidifier"
+      }
     }
   }
 }

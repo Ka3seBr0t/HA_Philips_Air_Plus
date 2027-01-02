@@ -122,6 +122,10 @@ Andere in der Air+-App eingebundene Geräte werden an der Modell-ID erkannt:
 | AMF765 | `fan`: 10 Stufen, Presets Automatisch / Schlafen / Turbo | **noch nicht verifiziert** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: Zielwert 30–70 % (bei manchen 40–70 %), Modi Automatisch / Schlafen / Mittel / Hoch | **noch nicht verifiziert** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + Filter-Protokoll, siehe "Klassische Luftreiniger" | Anzeige am AC2889/10 verifiziert, Steuerung nur kurz getestet |
+| AC2729, AC3829 | `fan` mit 5 Stufen und Automatisch, dazu ein `humidifier` (40 bis 70 %) | **noch nicht verifiziert** |
+| AC1214, AC4550, AC4558 | `fan` mit 5 (AC45xx: 4) Stufen und Automatisch | **noch nicht verifiziert** |
+| AC2936, AC2939, AC2958, AC2959 | `fan`: Schlafen / Schonend / Turbo und Automatisch | **noch nicht verifiziert** |
+| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: Schlafen / 1 / 2 / Turbo und Automatisch, manche auch Allergie-Ruhemodus. Geräte mit älterer Firmware haben nur Schlafen / Turbo | **noch nicht verifiziert** |
 | alles andere | `fan` nur mit An/Aus, Piepton und Timer, außer die Cloud meldet einen bekannten Gerätetyp | bitte Modell melden |
 
 Die "noch nicht verifiziert"-Zeilen nutzen die Codes, die
@@ -169,8 +173,9 @@ deshalb eigene Entitäten:
 
 | Entität | Plattform | Steuert / zeigt |
 |---|---|---|
-| Luftreiniger | `fan` | an/aus, 5 Stufen (Schlaf / 1 / 2 / 3 / Turbo), Voreinstellung **Automatisch** |
-| Automatik-Programm | `select` | Programm für *Automatisch*: Allgemein / Allergen / Bakterien und Viren |
+| Luftreiniger | `fan` | an/aus, 5 Stufen (Schlaf / 1 / 2 / 3 / Turbo; andere Modelle haben 2 bis 4), Voreinstellung **Automatisch** |
+| Automatik-Programm | `select` | Programm für *Automatisch*: Allgemein / Allergen / Bakterien und Viren, beim AC45xx auch Luftverschmutzung und Gas. Nicht bei Modellen mit nur einem Programm |
+| Luftbefeuchter | `humidifier` | AC2729 und AC3829: an/aus und Ziel 40 bis 70 % |
 | PM2.5 | `sensor` | µg/m³ |
 | Allergen-Index | `sensor` | Innenraum-Allergen-Index 1–12 |
 | Vorfilter / HEPA / Aktivkohle | `sensor` | Reststunden laut Gerät |

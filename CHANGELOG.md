@@ -19,6 +19,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Humidifiers: **QuickDry** and **automatic QuickDry** switches and the progress in %, if
   the device reports them. QuickDry needs an empty tank, as in the app. Not yet tested.
 - AC3420, AC3421 and AC3737: **target humidity** (40 to 70 %). Not yet tested on a device.
+- Older purifiers with their own modes and speeds: AC1214, AC2729, AC2936, AC2939, AC2958,
+  AC2959, AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3829, AC3836, AC3854, AC3858,
+  AC4231, AC4236, AC4550 and AC4558. The AC2729 and AC3829 also get a humidifier, humidity,
+  temperature and the water tank sensors. Not yet tested on a device.
+- AC5659 and AC5660: gas as display value and the gas index, if the device reports it.
 - Icons for all controls.
 - HU5600, HU1509 and HU1510: child lock, if the device reports the quick-dry setting.
 

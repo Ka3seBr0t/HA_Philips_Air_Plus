@@ -1,9 +1,9 @@
-"""Classic-key air purifiers (verified on an AC2889/10).
+"""Classic-key air purifiers (verified on an AC2889/10; profiles in classic_models.py).
 
 Older AC-series purifiers bound to the Air+ app live on the same AWS IoT shadow
 backend as the CX fans, but their ``reported`` state uses the classic Philips
 purifier keys (the same names as the local CoAP/HTTP API) instead of D-codes
-(models.py lists which models these are; newer AC models do use D-codes):
+(newer AC models do use D-codes). The values of the AC2889:
 
   pwr   "1"/"0"                 power
   mode  "P"/"A"/"B"/"M"         auto general / auto allergen / auto bacteria+virus / manual
@@ -21,8 +21,8 @@ purifier keys (the same names as the local CoAP/HTTP API) instead of D-codes
 Writes mirror the reported value type (strings stay strings, ints stay ints).
 
 Design notes
-* The fan exposes a single ``auto`` preset plus a 5-step speed slider
-  (sleep, 1, 2, 3, turbo). HA's HomeKit bridge maps an ``auto`` preset onto
+* The fan exposes a single ``auto`` preset plus a speed slider (sleep, 1, 2, 3,
+  turbo; fewer steps on some models). HA's HomeKit bridge maps an ``auto`` preset onto
   the Air Purifier "Auto/Manual" target state but turns every *other* preset
   into an extra switch, so the auto program (general/allergen/bacteria) is a
   separate select entity instead of more presets.
@@ -39,6 +39,7 @@ from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.fan import FanEntity, FanEntityFeature
+from homeassistant.components.humidifier import HumidifierDeviceClass, HumidifierEntity
 from homeassistant.components.select import SelectEntity
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -47,42 +48,25 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import UnitOfTime
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, MANUFACTURER, MICROGRAMS_PER_CUBIC_METER
+from .classic_models import SpeedStep
+from .const import DOMAIN, MICROGRAMS_PER_CUBIC_METER
+from .entity import AirplusEntity
+from .models import get_classic_profile
 
 
-class PurifierEntity(CoordinatorEntity):
+class PurifierEntity(AirplusEntity):
     """Common base for purifier entities."""
-
-    _attr_has_entity_name = True
 
     def __init__(self, coordinator, key: str, translation_key: str | None) -> None:
         super().__init__(coordinator)
-        self.coordinator = coordinator
+        self._profile = get_classic_profile(coordinator.device_info)
         self._attr_unique_id = f"{coordinator.device_id}_{key}"
         if translation_key:
             self._attr_translation_key = translation_key
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        di = self.coordinator.device_info or {}
-        return DeviceInfo(
-            identifiers={(DOMAIN, self.coordinator.device_id)},
-            name=di.get("name") or di.get("device_alias"),
-            manufacturer=MANUFACTURER,
-            model=di.get("modelid"),
-            sw_version=di.get("swversion"),
-            serial_number=di.get("mac"),
-        )
-
-    @property
-    def available(self) -> bool:
-        return self.coordinator.device_available
 
     def _rep(self) -> dict:
         return self.coordinator.data or {}
@@ -90,17 +74,11 @@ class PurifierEntity(CoordinatorEntity):
     def _get(self, key: str, default=None):
         return self._rep().get(key, default)
 
-    def _int(self, key: str):
-        try:
-            return int(self._rep().get(key))
-        except (TypeError, ValueError):
-            return None
-
     def _as_reported_type(self, key: str, value):
         """Write the type the device reports, or the app's type if it reports nothing."""
         cur = self._rep().get(key)
         if cur is None:
-            cur = {"cl": False, "aqil": 0, "dt": 0}.get(key)
+            cur = {"cl": False, "aqil": 0, "dt": 0, "rhset": 0}.get(key)
         if isinstance(cur, bool):
             return bool(value)
         if isinstance(cur, int):
@@ -115,16 +93,42 @@ class PurifierEntity(CoordinatorEntity):
 
 # --------------------------------------------------------------------- fan
 PRESET_AUTO = "auto"
-AUTO_MODES = ("P", "A", "B")
-SPEEDS = ["s", "1", "2", "3", "t"]  # slider step n -> SPEEDS[n-1]
 
 
-class PurifierFan(PurifierEntity, FanEntity):
-    """Power, speed (sleep/1/2/3/turbo) and auto mode."""
+class PurifierAutoEntity(PurifierEntity):
+    """Starts a mode; remembers the last auto program for the ``auto`` preset."""
+
+    def _last_auto_mode(self) -> str:
+        """Auto program the device runs or ran last (default: the first one)."""
+        modes = list(self._profile.auto_programs.values())
+        mode = str(self._get("mode", ""))
+        if mode in modes:
+            self.coordinator.last_auto_mode = mode
+        return getattr(self.coordinator, "last_auto_mode", modes[0])
+
+    async def _start(self, values: dict[str, str]) -> None:
+        """Send mode and/or speed to the device, switched on if needed."""
+        if self._profile.power_with_mode:
+            await self._set(pwr="1", **values)
+            return
+        await self.coordinator.async_ensure_on({"pwr": "1"})
+        if self._profile.speed_after_mode:
+            for key, value in values.items():
+                await self._set(**{key: value})
+        else:
+            await self._set(**values)
+
+    async def _start_auto(self, mode: str) -> None:
+        # The app sends only the mode. On the AC45xx that leaves a manual speed running
+        # according to the second source, so the speed is set to auto as well.
+        speed = {"om": self._profile.auto_speed} if self._profile.auto_speed else {}
+        await self._start({"mode": mode, **speed})
+
+
+class PurifierFan(PurifierAutoEntity, FanEntity):
+    """Power, speed steps and auto mode."""
 
     _attr_name = None  # use the device name
-    _attr_speed_count = len(SPEEDS)
-    _attr_preset_modes = [PRESET_AUTO]
     _attr_supported_features = (
         FanEntityFeature.TURN_ON
         | FanEntityFeature.TURN_OFF
@@ -134,6 +138,16 @@ class PurifierFan(PurifierEntity, FanEntity):
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "fan", "purifier")
+        self._attr_preset_modes = [PRESET_AUTO, *self._profile.presets]
+
+    @property
+    def _steps(self) -> tuple[SpeedStep, ...]:
+        """Read per state, the WiFi version arrives after the setup."""
+        return self._profile.speed_steps(self._get("WifiVersion"))
+
+    @property
+    def speed_count(self) -> int:
+        return len(self._steps)
 
     @property
     def is_on(self) -> bool | None:
@@ -143,22 +157,26 @@ class PurifierFan(PurifierEntity, FanEntity):
     @property
     def preset_mode(self) -> str | None:
         mode = str(self._get("mode", ""))
-        if mode in AUTO_MODES:
-            self.coordinator.last_auto_mode = mode
-            return PRESET_AUTO
-        return None
+        if mode in self._profile.auto_programs.values():
+            self._last_auto_mode()
+            auto_speed = self._profile.auto_speed
+            return PRESET_AUTO if auto_speed in (None, str(self._get("om"))) else None
+        return next((name for name, code in self._profile.presets.items() if code == mode), None)
 
     @property
     def percentage(self) -> int | None:
         if not self.is_on:
             return None if self.is_on is None else 0
-        om = str(self._get("om", ""))
-        if om not in SPEEDS:
-            return None
-        return round((SPEEDS.index(om) + 1) * 100 / len(SPEEDS))
+        mode, om = str(self._get("mode", "")), str(self._get("om", ""))
+        steps = self._steps
+        # Steps such as sleep are modes of their own; the others are told by the speed.
+        own_mode = [n for n, (_, values) in enumerate(steps, 1) if values.get("mode") == mode != "M"]
+        by_speed = [n for n, (speed, _) in enumerate(steps, 1) if speed == om]
+        found = own_mode or by_speed
+        return round(found[0] * 100 / len(steps)) if found else None
 
     async def async_turn_on(self, percentage=None, preset_mode=None, **kwargs: Any) -> None:
-        if preset_mode == PRESET_AUTO:
+        if preset_mode:
             await self.async_set_preset_mode(preset_mode)
         elif percentage:
             await self.async_set_percentage(percentage)
@@ -172,13 +190,15 @@ class PurifierFan(PurifierEntity, FanEntity):
         if percentage <= 0:
             await self.async_turn_off()
             return
-        step = max(1, min(len(SPEEDS), round(percentage * len(SPEEDS) / 100)))
-        await self._set(pwr="1", mode="M", om=SPEEDS[step - 1])
+        steps = self._steps
+        step = max(1, min(len(steps), round(percentage * len(steps) / 100)))
+        await self._start(steps[step - 1][1])
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode == PRESET_AUTO:
-            # Resume the last auto program the device ran (default: general).
-            await self._set(pwr="1", mode=getattr(self.coordinator, "last_auto_mode", "P"))
+            await self._start_auto(self._last_auto_mode())
+        elif preset_mode in self._profile.presets:
+            await self._start({"mode": self._profile.presets[preset_mode]})
 
 
 # ------------------------------------------------------------------ sensors
@@ -213,7 +233,7 @@ class PurifierFilterSensor(PurifierSensor):
 
 
 def purifier_sensors(coordinator) -> list[SensorEntity]:
-    return [
+    sensors: list[SensorEntity] = [
         PurifierSensor(
             coordinator, "pm25", "pm25",
             device_class=SensorDeviceClass.PM25,
@@ -226,7 +246,6 @@ def purifier_sensors(coordinator) -> list[SensorEntity]:
         ),
         PurifierFilterSensor(coordinator, "fltsts0", "prefilter_clean", None),
         PurifierFilterSensor(coordinator, "fltsts1", "hepa_filter_left", "fltt1"),
-        PurifierFilterSensor(coordinator, "fltsts2", "carbon_filter_left", "fltt2"),
         PurifierSensor(
             coordinator, "dtrs", "timer_remaining",
             device_class=SensorDeviceClass.DURATION,
@@ -238,6 +257,11 @@ def purifier_sensors(coordinator) -> list[SensorEntity]:
             entity_category=EntityCategory.DIAGNOSTIC, icon="mdi:alert-circle-outline",
         ),
     ]
+    if get_classic_profile(coordinator.device_info).carbon_filter:
+        sensors.append(
+            PurifierFilterSensor(coordinator, "fltsts2", "carbon_filter_left", "fltt2")
+        )
+    return sensors
 
 
 # ----------------------------------------------------------------- switches
@@ -261,10 +285,10 @@ class PurifierSwitch(PurifierEntity, SwitchEntity):
 
 
 def purifier_switches(coordinator) -> list[SwitchEntity]:
-    return [
-        PurifierSwitch(coordinator, "cl", "child_lock"),
-        PurifierSwitch(coordinator, "uil", "button_lights"),
-    ]
+    switches: list[SwitchEntity] = [PurifierSwitch(coordinator, "uil", "button_lights")]
+    if get_classic_profile(coordinator.device_info).child_lock:
+        switches.append(PurifierSwitch(coordinator, "cl", "child_lock"))
+    return switches
 
 
 # ------------------------------------------------------------------ selects
@@ -293,47 +317,103 @@ class PurifierSelect(PurifierEntity, SelectEntity):
             await self._set(**{self._key: self._map[option]})
 
 
-class PurifierAutoProgramSelect(PurifierSelect):
-    """Which program the ``auto`` preset runs (general / allergen / bacteria)."""
+class PurifierBrightnessSelect(PurifierSelect):
+    """Light brightness; the app switches the button lights along with it."""
+
+    async def async_select_option(self, option: str) -> None:
+        if self._profile.light_with_brightness:
+            value = self._map[option]
+            await self._set(uil="1" if value else "0", aqil=value)
+        else:
+            await super().async_select_option(option)
+
+
+class PurifierDisplaySelect(PurifierSelect):
+    """Value on the display. Some models report it under another key than they accept."""
+
+    @property
+    def current_option(self) -> str | None:
+        current = self._get(self._profile.display_key, self._get(self._key))
+        return next((o for o, value in self._map.items() if value == str(current)), None)
+
+
+class PurifierAutoProgramSelect(PurifierAutoEntity, PurifierSelect):
+    """Which program the ``auto`` preset runs (general / allergen / ...)."""
 
     _attr_entity_category = None
 
     @property
     def current_option(self) -> str | None:
-        mode = str(self._get("mode", ""))
-        if mode in AUTO_MODES:
-            self.coordinator.last_auto_mode = mode
-        last = getattr(self.coordinator, "last_auto_mode", "P")
-        for option, value in self._map.items():
-            if value == last:
-                return option
-        return None
+        last = self._last_auto_mode()
+        return next((option for option, value in self._map.items() if value == last), None)
 
     async def async_select_option(self, option: str) -> None:
         if option in self._map:
             self.coordinator.last_auto_mode = self._map[option]
-            await self._set(pwr="1", mode=self._map[option])
+            await self._start_auto(self._map[option])
 
 
 def purifier_selects(coordinator) -> list[SelectEntity]:
-    return [
-        PurifierAutoProgramSelect(
-            coordinator, "mode", "auto_program", "mdi:robot",
-            {"general": "P", "allergen": "A", "bacteria": "B"},
-        ),
-        PurifierSelect(
+    profile = get_classic_profile(coordinator.device_info)
+    display = {"allergen_index": "0", "pm25": "1"} | ({"gas": "2"} if profile.gas else {})
+    selects: list[SelectEntity] = [
+        PurifierBrightnessSelect(
             coordinator, "aqil", "light_brightness", "mdi:brightness-6",
             {"off": 0, "25": 25, "50": 50, "75": 75, "100": 100},
         ),
-        PurifierSelect(
-            coordinator, "ddp", "display", "mdi:monitor",
-            {"allergen_index": "0", "pm25": "1"},
-        ),
+        PurifierDisplaySelect(coordinator, "ddp", "display", "mdi:monitor", display),
         PurifierSelect(
             coordinator, "dt", "timer", "mdi:timer-outline",
             {"off": 0, "1": 1, "2": 2, "4": 4, "8": 8, "12": 12},
         ),
     ]
+    if len(profile.auto_programs) > 1:
+        selects.append(
+            PurifierAutoProgramSelect(
+                coordinator, "mode", "auto_program", "mdi:robot", profile.auto_programs
+            )
+        )
+    return selects
+
+
+# --------------------------------------------------------------- humidifier
+class PurifierHumidifier(PurifierEntity, HumidifierEntity):
+    """Humidifier of a purifier: func "PH" purifies and humidifies, "P" only purifies."""
+
+    _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
+    _attr_min_humidity = 40
+    _attr_max_humidity = 70
+    _attr_target_humidity_step = 10
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "purifier_humidifier", "purifier_humidifier")
+
+    @property
+    def is_on(self) -> bool | None:
+        function = self._get("func")
+        return None if function is None else bool(self.coordinator.power) and function == "PH"
+
+    @property
+    def current_humidity(self) -> int | None:
+        return self._int("rh")
+
+    @property
+    def target_humidity(self) -> int | None:
+        return self._int("rhset")
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._require_on()
+        await self._set(func="PH")
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._require_on()
+        await self._set(func="P")
+
+    async def async_set_humidity(self, humidity: int) -> None:
+        """As in the app, a target also starts humidifying."""
+        self._require_on()
+        target = max(40, min(70, int(humidity / 10 + 0.5) * 10))
+        await self._set(func="PH", rhset=target)
 
 
 # -------------------------------------------------------------- filter log
@@ -462,10 +542,12 @@ class FilterAverageSensor(_FilterLogEntity, SensorEntity):
 
 async def async_filterlog_entities(hass, coordinator, kind: str) -> list:
     log = await async_get_filter_log(hass, coordinator)
+    carbon = get_classic_profile(coordinator.device_info).carbon_filter
+    keys = [key for key in FILTER_KEYS if carbon or key != "carbon"]
     if kind == "button":
-        return [FilterChangedButton(coordinator, log, k) for k in FILTER_KEYS]
+        return [FilterChangedButton(coordinator, log, k) for k in keys]
     return [
         cls(coordinator, log, k)
-        for k in FILTER_KEYS
+        for k in keys
         for cls in (FilterInUseSensor, FilterAverageSensor)
     ]

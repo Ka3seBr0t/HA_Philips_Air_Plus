@@ -79,7 +79,8 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "auto": "Automatisch"
+              "auto": "Automatisch",
+              "allergy_sleep": "Allergie-Ruhemodus"
             }
           }
         }
@@ -168,7 +169,9 @@
         "state": {
           "general": "Allgemein",
           "allergen": "Allergen",
-          "bacteria": "Bakterien und Viren"
+          "bacteria": "Bakterien und Viren",
+          "pollution": "Luftverschmutzung",
+          "gas": "Gas"
         }
       },
       "light_brightness": {
@@ -185,7 +188,8 @@
         "name": "Anzeige",
         "state": {
           "allergen_index": "Allergen-Index",
-          "pm25": "PM2.5"
+          "pm25": "PM2.5",
+          "gas": "Gas"
         }
       },
       "timer": {
@@ -238,6 +242,7 @@
       "prefilter_changed": { "name": "Vorfilter gereinigt" }
     },
     "humidifier": {
+      "purifier_humidifier": { "name": "Luftbefeuchter" },
       "humidifier": {
         "state_attributes": {
           "mode": {

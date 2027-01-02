@@ -23,7 +23,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import D_HUMIDITY, D_HUMIDITY_TARGET, D_MODE, D_POWER, DOMAIN
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import AirplusEntity
-from .models import get_profile, is_classic_purifier
+from .models import get_classic_profile, get_profile
+from .purifier import PurifierHumidifier
 
 _MAX = 70
 _QUICK_DRY_CODES = ("D03138", "D03139")
@@ -33,11 +34,14 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(
-        PhilipsAirplusHumidifier(c)
-        for c in store["coordinators"].values()
-        if not is_classic_purifier(c.device_info) and get_profile(c.device_info).humidifier
-    )
+    entities: list[HumidifierEntity] = []
+    for c in store["coordinators"].values():
+        classic = get_classic_profile(c.device_info)
+        if classic and classic.humidifier:
+            entities.append(PurifierHumidifier(c))
+        elif not classic and get_profile(c.device_info).humidifier:
+            entities.append(PhilipsAirplusHumidifier(c))
+    async_add_entities(entities)
 
 
 class PhilipsAirplusHumidifier(AirplusEntity, HumidifierEntity):

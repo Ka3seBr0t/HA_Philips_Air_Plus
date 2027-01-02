@@ -119,6 +119,10 @@ Other devices bound to the Air+ app are detected by their model id:
 | AMF765 | `fan`: 10 speeds, presets auto / sleep / turbo | **not verified yet** |
 | HU5710, HU5600, HU1509, HU1510, HU4209, HU4210 | `humidifier`: target 30–70 % (40–70 % on some), modes auto / sleep / medium / high | **not verified yet** |
 | AC2889, AC3259, AC5659, AC5660 | `fan` + filter log, see "Classic air purifiers" | read-out verified on AC2889/10, controls lightly tested |
+| AC2729, AC3829 | `fan` with 5 speeds and auto, plus a `humidifier` (40 to 70 %) | **not verified yet** |
+| AC1214, AC4550, AC4558 | `fan` with 5 (AC45xx: 4) speeds and auto | **not verified yet** |
+| AC2936, AC2939, AC2958, AC2959 | `fan`: sleep / gentle / turbo and auto | **not verified yet** |
+| AC3021, AC3033, AC3036, AC3039, AC3055, AC3059, AC3836, AC3854, AC3858, AC4231, AC4236 | `fan`: sleep / 1 / 2 / turbo and auto, some also allergy sleep. Units with an older firmware only have sleep / turbo | **not verified yet** |
 | anything else | `fan` with on/off only, key beep and timer, unless the cloud reports a known device type | please report your model |
 
 The "not verified yet" rows use the codes documented by
@@ -163,8 +167,9 @@ entity set:
 
 | Entity | Platform | Controls / shows |
 |---|---|---|
-| Purifier | `fan` | on/off, 5 speed steps (sleep / 1 / 2 / 3 / turbo), preset **auto** |
-| Auto program | `select` | program used by *auto*: general / allergen / bacteria & virus |
+| Purifier | `fan` | on/off, 5 speed steps (sleep / 1 / 2 / 3 / turbo; other models have 2 to 4), preset **auto** |
+| Auto program | `select` | program used by *auto*: general / allergen / bacteria & virus, on the AC45xx pollution and gas. Not on models with one program |
+| Humidifier | `humidifier` | AC2729 and AC3829: on/off and target 40 to 70 % |
 | PM2.5 | `sensor` | µg/m³ |
 | Allergen index | `sensor` | indoor allergen index 1–12 |
 | Pre-filter / HEPA / active carbon | `sensor` | hours left according to the device |

@@ -98,14 +98,16 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
 
     @property
     def power(self) -> bool | None:
-        """D03102 as on/off, None while the device has not reported it."""
+        """D03102 (classic purifiers: pwr) as on/off, None while it is not reported."""
+        data = self.data or {}
+        power = data.get(D_POWER)
         try:
-            return int((self.data or {}).get(D_POWER)) == 1
+            return int(data.get("pwr") if power is None else power) == 1
         except (TypeError, ValueError):
             return None
 
     # ---- command helpers used by entities ----
-    async def async_ensure_on(self) -> None:
+    async def async_ensure_on(self, power_on: dict | None = None) -> None:
         """Switch the device on if needed and wait until it reports that.
 
         An HU5710 ignored the mode when it came with the power code (issue #8). The
@@ -113,7 +115,7 @@ class PhilipsAirplusCoordinator(DataUpdateCoordinator):
         """
         if self.power:
             return
-        await self.async_set_desired({D_POWER: 1})
+        await self.async_set_desired(power_on or {D_POWER: 1})
         for _ in range(_POWER_ON_CHECKS):
             if self.power:
                 return

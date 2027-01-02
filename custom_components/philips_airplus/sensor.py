@@ -12,7 +12,7 @@ through D03110, see number.py.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from typing import Any
 
@@ -59,9 +59,10 @@ from .const import (
     MODEL_CX3550,
     NOT_AVAILABLE,
 )
+from .classic_models import ClassicProfile
 from .coordinator import PhilipsAirplusCoordinator
 from .entity import async_add_when_reported
-from .models import get_profile, is_classic_purifier
+from .models import get_classic_profile, get_profile
 from .purifier import async_filterlog_entities, purifier_sensors
 
 
@@ -137,6 +138,25 @@ REPORTED_SENSORS = (
     _filter("wick_filter_left", D_WICK, D_WICK_TOTAL),
 )
 
+# The same sensors under the key a classic purifier uses: (key, classic key).
+_CLASSIC_GAS = (("gas_index", "tvoc"),)
+_CLASSIC_HUMIDIFIER = (
+    ("temperature", "temp"),
+    ("humidity", "rh"),
+    ("wick_filter_left", "wicksts"),
+)
+
+
+def _classic_sensors(profile: ClassicProfile) -> list[AirplusSensorDescription]:
+    wanted = (_CLASSIC_GAS if profile.gas else ()) + (
+        _CLASSIC_HUMIDIFIER if profile.humidifier else ()
+    )
+    by_key = {desc.key: desc for desc in REPORTED_SENSORS}
+    return [
+        replace(by_key[key], code=code, scale=None, total_code=None) for key, code in wanted
+    ]
+
+
 # Remaining filter life in %, as the Philips app shows it: (key, code, total code).
 FILTER_PERCENT_SENSORS = (
     ("hepa_filter_percent", D_HEPA, D_HEPA_TOTAL),
@@ -149,7 +169,7 @@ async def async_setup_entry(
 ) -> None:
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
-        if is_classic_purifier(coordinator.device_info):
+        if classic := get_classic_profile(coordinator.device_info):
             async_add_entities(
                 purifier_sensors(coordinator)
                 + await async_filterlog_entities(hass, coordinator, "sensor")
@@ -158,6 +178,15 @@ async def async_setup_entry(
                     PhilipsAirplusRuntimeSensor(coordinator),
                     PhilipsAirplusFreeMemorySensor(coordinator),
                 ]
+            )
+            async_add_when_reported(
+                entry,
+                coordinator,
+                async_add_entities,
+                {
+                    desc.code: partial(PhilipsAirplusReportedSensor, coordinator, desc)
+                    for desc in _classic_sensors(classic)
+                },
             )
             continue
         entities = [

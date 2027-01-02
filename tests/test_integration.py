@@ -694,6 +694,133 @@ async def test_classic_purifier_and_shared_filter_log(hass, setup):
     assert float(hass.states.get("sensor.dev_hepa_filter_in_use").state) == 0
 
 
+CLASSIC_SPEED_CASES = [
+    # model, firmware, percentage, sent
+    ("AC2889/10", None, 20, [{"pwr": "1", "mode": "M", "om": "s"}]),
+    ("AC1214/10", None, 20, [{"mode": "N"}]),
+    ("AC1214/10", None, 100, [{"mode": "M"}, {"om": "t"}]),
+    ("AC2729/10", None, 20, [{"mode": "S"}]),
+    ("AC3829/10", None, 80, [{"mode": "M", "om": "3"}]),
+    ("AC4558/50", None, 50, [{"om": "1"}]),
+    ("AC2939/10", "Ms2105", 67, [{"mode": "GT"}]),
+    ("AC4236/10", "Ms4408", 50, [{"mode": "M", "om": "1"}]),
+    ("AC4236/10", "Ms4408", 100, [{"mode": "T"}]),
+    ("AC3858/50", "Ms4305", 100, [{"mode": "T"}]),
+]
+
+
+@pytest.mark.parametrize(("modelid", "firmware", "percentage", "sent"), CLASSIC_SPEED_CASES)
+async def test_classic_speeds(hass, setup, modelid, firmware, percentage, sent):
+    _, coordinator = await setup(modelid, {"pwr": "1", "mode": "P", "om": "1"}, swversion=firmware)
+    await hass.services.async_call(
+        "fan", "set_percentage", {"entity_id": "fan.dev", "percentage": percentage}, blocking=True
+    )
+    assert coordinator.connection.sent == sent
+    reported = {key: value for values in sent for key, value in values.items()}
+    coordinator.threadsafe_set_data({**ONLINE, "mode": "AG", **reported, "pwr": "1"})
+    await hass.async_block_till_done()
+    state = hass.states.get("fan.dev")
+    assert state.attributes["percentage"] == percentage
+    assert state.attributes["preset_mode"] is None
+
+
+async def test_classic_wifi_version_adds_speeds_later(hass, setup):
+    _, coordinator = await setup("AC3858/50", {"pwr": "1", "mode": "S"}, swversion="Ms4305")
+    assert hass.states.get("fan.dev").attributes["percentage"] == 50
+    coordinator.threadsafe_set_data(
+        {**ONLINE, "pwr": "1", "mode": "S", "WifiVersion": "AWS_Philips_AIR@62.1"}
+    )
+    await hass.async_block_till_done()
+    attributes = hass.states.get("fan.dev").attributes
+    assert (attributes["percentage"], attributes["percentage_step"]) == (25, 25)
+
+
+async def test_ac4236_presets_and_filters(hass, setup):
+    entry, coordinator = await setup(
+        "AC4236/10", {"pwr": "1", "mode": "AG", "ddp": "0", "rddp": "2", "tvoc": 1},
+        swversion="Ms4408",
+    )
+    state = hass.states.get("fan.dev")
+    assert state.attributes["preset_modes"] == ["auto", "allergy_sleep"]
+    assert state.attributes["preset_mode"] == "auto"
+    assert hass.states.get("select.dev_display").state == "gas"
+    assert hass.states.get("sensor.dev_gas_index").state == "1"
+    ids = unique_ids(hass, entry)
+    assert "switch.purifier_cl" in ids
+    assert not [key for key in ids if "carbon" in key or "fltsts2" in key]
+    assert not {"select.purifier_mode", "humidifier.purifier_humidifier"} & ids  # one program
+    for preset in ("allergy_sleep", "auto"):
+        await hass.services.async_call(
+            "fan", "set_preset_mode", {"entity_id": "fan.dev", "preset_mode": preset},
+            blocking=True,
+        )
+    await hass.services.async_call(
+        "select", "select_option",
+        {"entity_id": "select.dev_light_brightness", "option": "off"}, blocking=True,
+    )
+    assert coordinator.connection.sent == [
+        {"mode": "AS"}, {"mode": "AG"}, {"uil": "0", "aqil": 0},
+    ]
+
+
+async def test_ac4558_speed_a_means_auto(hass, setup):
+    _, coordinator = await setup("AC4558/50", {"pwr": "1", "mode": "F", "om": "1"})
+    state = hass.states.get("fan.dev")
+    assert (state.attributes["preset_mode"], state.attributes["percentage"]) == (None, 50)
+    assert hass.states.get("select.dev_auto_program").state == "gas"
+    await hass.services.async_call(
+        "fan", "set_preset_mode", {"entity_id": "fan.dev", "preset_mode": "auto"}, blocking=True
+    )
+    assert coordinator.connection.sent == [{"mode": "F", "om": "a"}]
+    coordinator.threadsafe_set_data({**ONLINE, "pwr": "1", "mode": "F", "om": "a"})
+    await hass.async_block_till_done()
+    assert hass.states.get("fan.dev").attributes["preset_mode"] == "auto"
+
+
+async def test_classic_mode_waits_until_the_device_is_on(hass, setup):
+    _, coordinator = await setup("AC3829/10", {"D03102": None, "pwr": "0", "mode": "P"})
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "fan", "turn_on", {"entity_id": "fan.dev", "preset_mode": "auto"}, blocking=True
+        )
+    )
+    await asyncio.sleep(0.05)
+    assert coordinator.connection.sent == [{"pwr": "1"}]
+    coordinator.threadsafe_set_data({"ConnectType": "Online", "pwr": "1", "mode": "P"})
+    await call
+    assert coordinator.connection.sent == [{"pwr": "1"}, {"mode": "P"}]
+
+
+async def test_purifier_with_humidifier(hass, setup):
+    reported = {"D03102": None, "pwr": "1", "mode": "P", "func": "P", "rhset": 50, "rh": 43, "temp": 21,
+                "wicksts": 4800, "err": 0x8000}
+    _, coordinator = await setup("AC3829/10", reported)
+    entity_id = "humidifier.dev_humidifier"
+    state = hass.states.get(entity_id)
+    assert state.state == "off"
+    assert [state.attributes[key] for key in ("min_humidity", "max_humidity", "humidity")] == [
+        40, 70, 50,
+    ]
+    assert hass.states.get("sensor.dev_humidity").state == "43"
+    assert float(hass.states.get("sensor.dev_temperature").state) == 21
+    assert hass.states.get("binary_sensor.dev_water_tank_missing").state == "on"
+    assert hass.states.get("binary_sensor.dev_water_tank_empty").state == "off"
+    for service, data in (("turn_on", {}), ("set_humidity", {"humidity": 62}), ("turn_off", {})):
+        await hass.services.async_call(
+            "humidifier", service, {"entity_id": entity_id, **data}, blocking=True
+        )
+    sent = [{"func": "PH"}, {"func": "PH", "rhset": 60}, {"func": "P"}]
+    assert coordinator.connection.sent == sent
+    coordinator.threadsafe_set_data({**ONLINE, **reported, "pwr": "0", "func": "PH"})
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "off"
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "humidifier", "turn_on", {"entity_id": entity_id}, blocking=True
+        )
+    assert coordinator.connection.sent == sent
+
+
 async def test_speed_waits_until_the_device_is_on(hass, setup):
     _, coordinator = await setup("CX7550/10", {"D03102": 0, "D0310C": 1})
     call = hass.async_create_task(

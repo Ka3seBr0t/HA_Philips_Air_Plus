@@ -6,9 +6,9 @@ Two shadow dialects exist on the Air+ cloud:
   and HU humidifiers. The codes are shared, but which values are valid differs
   per model, hence the profiles below.
 * **classic keys** (``pwr``, ``mode``, ``om``, ...): older AC purifiers, handled
-  in ``purifier.py``. The model number does not tell the dialect (AC3259 is
-  classic, AC3210 and AC3360 use D-codes), so the classic models are listed
-  explicitly.
+  in ``purifier.py`` with the profiles of ``classic_models.py``. The model number
+  does not tell the dialect (AC3259 is classic, AC3210 and AC3360 use D-codes), so
+  the classic models are listed explicitly.
 
 A device is matched by model number, then by the type the cloud reports. Anything
 else gets BASIC (on/off only): codes such as D0310C mean something different on a
@@ -18,15 +18,14 @@ Sources: CX3550/01, CX7550/01, AC3360/11 and AC2889/10 were verified on physical
 through this integration. The other D-code values are the same in the Philips Air+
 app 3.21.0 and in kongo09/philips-airpurifier-coap (same codes over the local API).
 The app picks the values by type and does not contain the numbers AC095x, AC22xx and AC32xx,
-so for those only the second source applies. The other classic models also come from
-there. Of these, only the AC3210 is confirmed on a device over the cloud.
+so for those only the second source applies. Of these, only the AC3210 is confirmed on a
+device over the cloud.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-# Classic-key purifiers that share the AC2889's mode and speed values.
-CLASSIC_PURIFIER_MODELS = ("AC2889", "AC3259", "AC5659", "AC5660")
+from .classic_models import ClassicProfile, find_classic_profile
 
 DISPLAY_OPTIONS = {"off": 0, "low": 115, "bright": 123}
 
@@ -282,13 +281,25 @@ _PROFILES_BY_TYPE = {
 }
 
 
+def _model_id(device_info: dict | None) -> str:
+    return str((device_info or {}).get("modelid") or "").strip().upper()
+
+
 def _model_number(device_info: dict | None) -> str:
-    return str((device_info or {}).get("modelid") or "").split("/")[0].strip().upper()
+    return _model_id(device_info).split("/")[0].strip()
+
+
+def get_classic_profile(device_info: dict | None) -> ClassicProfile | None:
+    """Profile of a purifier whose shadow uses the classic keys, None for other devices."""
+    info = device_info or {}
+    if _model_number(info) in _PROFILES or info.get("type") in _PROFILES_BY_TYPE:
+        return None
+    return find_classic_profile(_model_id(info), info.get("swversion"))
 
 
 def is_classic_purifier(device_info: dict | None) -> bool:
     """Whether the device's shadow uses the classic purifier keys."""
-    return _model_number(device_info) in CLASSIC_PURIFIER_MODELS
+    return get_classic_profile(device_info) is not None
 
 
 def get_profile(device_info: dict | None) -> ModelProfile:
