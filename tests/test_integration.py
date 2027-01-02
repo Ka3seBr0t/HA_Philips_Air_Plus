@@ -500,6 +500,31 @@ async def test_half_hour_timer(hass, setup, modelid, code, hours):
     assert float(hass.states.get("number.dev_timer_duration").state) == hours
 
 
+@pytest.mark.parametrize(("modelid", "code"), [("CX3120/01", 1), ("CX3550/01", 0)])
+async def test_half_hour_timer_can_be_restored(hass, setup, modelid, code):
+    _, coordinator = await setup(modelid, {"D03110": 0})
+    for value in (0.5, 0, 1):
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": "number.dev_timer_duration", "value": value},
+            blocking=True,
+        )
+    assert coordinator.connection.sent == [{"D03110": code}, {"D03110": 0}, {"D03110": 2}]
+
+
+@pytest.mark.parametrize(
+    ("modelid", "reported", "lock"),
+    [
+        ("HU5600/03", {"D03138": 0}, True),
+        ("HU1509/00", {}, False),
+        ("HU5710/03", {}, True),
+        ("HU4209/00", {"D03138": 0}, False),
+    ],
+)
+async def test_humidifier_child_lock(hass, setup, modelid, reported, lock):
+    entry, _ = await setup(modelid, reported)
+    assert ("switch.child_lock" in unique_ids(hass, entry)) is lock
+
+
 @pytest.mark.parametrize(
     ("modelid", "presets", "step", "entities"),
     [

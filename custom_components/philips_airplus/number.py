@@ -94,4 +94,6 @@ class PhilipsAirplusTimerNumber(CoordinatorEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         hours = int(round(value))
         code = TIMER_OFF if hours < 1 else hours + TIMER_CODE_OFFSET
+        if self._half_hour and 0 < value < 1:
+            code = 1  # otherwise a scene that restores 0.5 h would switch the timer off
         await self.coordinator.async_set_desired({D_TIMER_ACT: code})

@@ -51,6 +51,7 @@ class ModelProfile:
     # The AC342x report a missing tank as exactly 0x8000, the others as bits 0xC400.
     tank_missing_exact: bool = False
     lock_key: str | None = None  # translation key of the D03103 lock switch
+    lock_if_reported: str | None = None  # the lock only exists if this code is reported
     display_options: dict[str, int] = field(default_factory=dict)  # D03105
     # Write D03104 along with D03105, as the app does. Not for the CX7550, where
     # D03104 is a separate switch, and the AC3360 is verified without it.
@@ -217,8 +218,9 @@ HU5710 = ModelProfile(
     water_tank=True,
 )
 
-# As HU5710, but without a child lock. The humidity steps are those of the app.
-HU1509 = replace(HU5710, lock_key=None, humidity_without_quick_dry=(40, 10))
+# As HU5710, but the app decides by the quick-dry codes which humidity steps it offers
+# and whether there is a child lock.
+HU1509 = replace(HU5710, lock_if_reported="D03138", humidity_without_quick_dry=(40, 10))
 # The app has no lamp control for the HU4209.
 HU4209 = replace(HU5710, lock_key=None, humidity=(30, 10), lamp_modes={})
 

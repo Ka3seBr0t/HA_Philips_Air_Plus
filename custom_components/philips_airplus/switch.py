@@ -13,6 +13,8 @@ shown by a sensor.
 """
 from __future__ import annotations
 
+from functools import partial
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -34,6 +36,7 @@ from .const import (
     TIMER_ON,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .entity import async_add_when_reported
 from .models import get_profile, is_classic_purifier
 from .purifier import purifier_switches
 
@@ -50,7 +53,18 @@ async def async_setup_entry(
         entities: list[SwitchEntity] = [PhilipsAirplusBeepSwitch(coordinator)]
         if profile.timer:
             entities.append(PhilipsAirplusTimerSwitch(coordinator))
-        if profile.lock_key:
+        if profile.lock_key and profile.lock_if_reported:
+            async_add_when_reported(
+                entry,
+                coordinator,
+                async_add_entities,
+                {
+                    profile.lock_if_reported: partial(
+                        PhilipsAirplusLockSwitch, coordinator, profile.lock_key
+                    )
+                },
+            )
+        elif profile.lock_key:
             entities.append(PhilipsAirplusLockSwitch(coordinator, profile.lock_key))
         entities.extend(
             PhilipsAirplusSettingSwitch(coordinator, *setting)

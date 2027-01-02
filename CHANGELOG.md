@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   AC3421 and AC3737 (D03240). Not yet tested on a device. (#8)
 - Speeds and presets for the AC0850 (newer firmware), AC0950, AC0951, AC3737 and AMF765.
   Not yet tested on a device.
+- HU5600, HU1509 and HU1510: child lock, if the device reports the quick-dry setting.
+
+### Changed
+- AC0850 and AC3737 no longer have timer entities, because these models have no timer in
+  the Philips app. Entities that stay behind can be deleted.
 
 ### Fixed
 - A filter value of 65535 means "not available" and is no longer shown as hours or %.
