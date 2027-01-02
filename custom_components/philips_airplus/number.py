@@ -1,4 +1,5 @@
-"""Number platform for Philips Air+: auto-off timer duration in hours.
+"""Number platform for Philips Air+: auto-off timer duration, and the target humidity
+(D03128) of purifiers with a humidifier.
 
 The device stores the duration in D03110 as hours + 1 (2 = 1 h .. 13 = 12 h), 0 is
 off. On the CX3120 and AMF765, 1 is 30 minutes. Writing it also starts the timer. The remaining minutes (D03211) are read-only
@@ -6,19 +7,25 @@ and shown by a sensor.
 """
 from __future__ import annotations
 
+from functools import partial
+
 from homeassistant.components.number import (
     NumberDeviceClass,
     NumberEntity,
     NumberMode,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    D_FUNCTION,
+    D_HUMIDITY_TARGET,
     D_TIMER_ACT,
     DOMAIN,
     MANUFACTURER,
@@ -30,6 +37,7 @@ from .const import (
     UNIT_TIMER_HOURS,
 )
 from .coordinator import PhilipsAirplusCoordinator
+from .entity import AirplusEntity, async_add_when_reported
 from .models import get_profile, is_classic_purifier
 
 
@@ -39,9 +47,48 @@ async def async_setup_entry(
     store = hass.data[DOMAIN][entry.entry_id]
     for coordinator in store["coordinators"].values():
         info = coordinator.device_info
-        if is_classic_purifier(info) or not get_profile(info).timer:
+        if is_classic_purifier(info):
             continue
-        async_add_entities([PhilipsAirplusTimerNumber(coordinator)])
+        profile = get_profile(info)
+        if profile.timer:
+            async_add_entities([PhilipsAirplusTimerNumber(coordinator)])
+        if profile.target_humidity:
+            async_add_when_reported(
+                entry,
+                coordinator,
+                async_add_entities,
+                {D_HUMIDITY_TARGET: partial(PhilipsAirplusTargetHumidity, coordinator)},
+            )
+
+
+class PhilipsAirplusTargetHumidity(AirplusEntity, NumberEntity):
+    """Target humidity of a purifier with a humidifier (D03128)."""
+
+    _attr_translation_key = "target_humidity"
+    _attr_device_class = NumberDeviceClass.HUMIDITY
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_native_min_value = 40
+    _attr_native_max_value = 70
+    _attr_native_step = 10
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+        super().__init__(coordinator)
+        self._function = get_profile(coordinator.device_info).target_humidity_function
+        self._attr_unique_id = f"{coordinator.device_id}_target_humidity"
+
+    @property
+    def native_value(self) -> int | None:
+        return self._int(D_HUMIDITY_TARGET)
+
+    async def async_set_native_value(self, value: float) -> None:
+        self._require_on()
+        if self._function and self._int(D_FUNCTION) not in (None, self._function):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="humidity_needs_tank"
+            )
+        target = int(value / 10 + 0.5) * 10
+        await self.coordinator.async_set_desired({D_HUMIDITY_TARGET: target})
 
 
 class PhilipsAirplusTimerNumber(CoordinatorEntity, NumberEntity):

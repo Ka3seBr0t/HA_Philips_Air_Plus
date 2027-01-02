@@ -7,6 +7,9 @@ CONFIG-category switches, depending on the model (see models.py):
   * model settings from ModelProfile.setting_switches, e.g. on the CX7550
       temperature_color    D03104  100=on / 0=off
       standby_temperature  D03133    1=on / 0=off
+  * settings that any model may report, see REPORTED_SETTINGS in models.py
+
+and, as a normal control, quick dry (D03139) on humidifiers that report it.
 
 The duration is set in number.py. The remaining minutes (D03211) are read-only and
 shown by a sensor.
@@ -18,6 +21,7 @@ from functools import partial
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -27,7 +31,9 @@ from .const import (
     BEEP_OFF,
     BEEP_ON,
     D_BEEP,
+    D_ERROR,
     D_LOCK,
+    D_QUICK_DRY,
     D_TIMER_ACT,
     DOMAIN,
     MANUFACTURER,
@@ -36,8 +42,8 @@ from .const import (
     TIMER_ON,
 )
 from .coordinator import PhilipsAirplusCoordinator
-from .entity import async_add_when_reported
-from .models import get_profile, is_classic_purifier
+from .entity import AirplusEntity, async_add_when_reported
+from .models import REPORTED_SETTINGS, get_profile, is_classic_purifier
 from .purifier import purifier_switches
 
 
@@ -71,6 +77,15 @@ async def async_setup_entry(
             for setting in profile.setting_switches
         )
         async_add_entities(entities)
+        known = {code for _, code, _, _ in profile.setting_switches}
+        reported = {
+            setting[1]: partial(PhilipsAirplusSettingSwitch, coordinator, *setting)
+            for setting in REPORTED_SETTINGS
+            if setting[1] not in known
+        }
+        if profile.humidifier:
+            reported[D_QUICK_DRY] = partial(PhilipsAirplusQuickDrySwitch, coordinator)
+        async_add_when_reported(entry, coordinator, async_add_entities, reported)
 
 
 class _AirplusSwitch(CoordinatorEntity, SwitchEntity):
@@ -167,6 +182,33 @@ class PhilipsAirplusLockSwitch(_AirplusSwitch):
 
     async def async_turn_off(self, **kwargs) -> None:
         await self.coordinator.async_set_desired({D_LOCK: 0})
+
+
+class PhilipsAirplusQuickDrySwitch(AirplusEntity, SwitchEntity):
+    """Dry the wick now (D03139). Possible only with the device on and the tank empty."""
+
+    _attr_translation_key = "quick_dry"
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+        super().__init__(coordinator)
+        self._profile = get_profile(coordinator.device_info)
+        self._attr_unique_id = f"{coordinator.device_id}_quick_dry"
+
+    @property
+    def is_on(self) -> bool | None:
+        value = self._int(D_QUICK_DRY)
+        return None if value is None else value == 1
+
+    async def async_turn_on(self, **kwargs) -> None:
+        self._require_on()
+        if not self._profile.tank_empty(self._int(D_ERROR) or 0):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="quick_dry_needs_empty_tank"
+            )
+        await self.coordinator.async_set_desired({D_QUICK_DRY: 1})
+
+    async def async_turn_off(self, **kwargs) -> None:
+        await self.coordinator.async_set_desired({D_QUICK_DRY: 0})
 
 
 class PhilipsAirplusSettingSwitch(_AirplusSwitch):

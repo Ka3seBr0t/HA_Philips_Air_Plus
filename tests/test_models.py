@@ -19,6 +19,19 @@ def test_translations_match():
     assert keys(strings) == keys(json.loads((ROOT / "translations/de.json").read_text()))
 
 
+def test_every_control_has_a_name_and_an_icon():
+    entity = json.loads((ROOT / "strings.json").read_text())["entity"]
+    icons = json.loads((ROOT / "icons.json").read_text())["entity"]
+    for platform in ("binary_sensor", "number", "select", "switch"):
+        assert set(icons[platform]) == set(entity[platform])
+        for key, icon in icons[platform].items():
+            if platform == "select" and "state" in icon:
+                assert set(icon["state"]) <= set(entity[platform][key]["state"])
+    assert set(icons["sensor"]) <= set(entity["sensor"])
+    for key, *_ in models.REPORTED_SETTINGS:
+        assert key in entity["switch"]
+
+
 def test_profile_translations_exist():
     entity = json.loads((ROOT / "strings.json").read_text())["entity"]
     for profile in models._PROFILES.values():

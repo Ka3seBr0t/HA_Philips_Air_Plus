@@ -114,6 +114,12 @@
       }
     },
     "switch": {
+      "standby_sensors": { "name": "Keep sensors on in standby" },
+      "display": { "name": "Display" },
+      "continue_humidification": { "name": "Continue humidifying above 70 %" },
+      "allergy_sleep": { "name": "Allergy sleep mode" },
+      "auto_quick_dry": { "name": "Automatic QuickDry" },
+      "quick_dry": { "name": "QuickDry" },
       "beep": { "name": "Key beep" },
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Child lock" },
@@ -123,6 +129,7 @@
       "standby_temperature": { "name": "Show temperature in standby" }
     },
     "sensor": {
+      "quick_dry_progress": { "name": "QuickDry progress" },
       "timer_remaining": { "name": "Timer remaining" },
       "rssi": { "name": "Signal strength" },
       "runtime": { "name": "Uptime" },
@@ -145,9 +152,17 @@
       "wick_filter_left": { "name": "Humidifier wick remaining" }
     },
     "number": {
+      "target_humidity": { "name": "Target humidity" },
       "timer_hours": { "name": "Timer duration" }
     },
     "select": {
+      "auto_priority": {
+        "name": "Auto mode priority",
+        "state": {
+          "air_quality": "Air quality",
+          "humidity": "Humidity"
+        }
+      },
       "auto_program": {
         "name": "Auto program",
         "state": {
@@ -238,6 +253,8 @@
     }
   },
   "exceptions": {
-    "lamp_while_off": { "message": "The lamp can only be changed while the device is on." }
+    "device_off": { "message": "This can only be changed while the device is on." },
+    "quick_dry_needs_empty_tank": { "message": "QuickDry needs an installed, empty water tank." },
+    "humidity_needs_tank": { "message": "The target humidity can only be set while the water tank is installed." }
   }
 }

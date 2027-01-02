@@ -1,0 +1,137 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "tank_missing": {
+        "default": "mdi:cup-water",
+        "state": {
+          "on": "mdi:cup-off-outline"
+        }
+      },
+      "tank_empty": {
+        "default": "mdi:water-check",
+        "state": {
+          "on": "mdi:water-alert"
+        }
+      }
+    },
+    "number": {
+      "timer_hours": {
+        "default": "mdi:timer-cog-outline"
+      },
+      "target_humidity": {
+        "default": "mdi:water-percent"
+      }
+    },
+    "select": {
+      "auto_priority": {
+        "default": "mdi:sort-variant"
+      },
+      "auto_program": {
+        "default": "mdi:robot"
+      },
+      "display": {
+        "default": "mdi:monitor"
+      },
+      "display_brightness": {
+        "default": "mdi:brightness-6"
+      },
+      "display_indicator": {
+        "default": "mdi:monitor-dashboard"
+      },
+      "fan_level": {
+        "default": "mdi:fan"
+      },
+      "lamp": {
+        "default": "mdi:lamp",
+        "state": {
+          "off": "mdi:lamp-outline",
+          "warm": "mdi:weather-sunny",
+          "dawn": "mdi:weather-sunset-up",
+          "calm": "mdi:weather-night",
+          "breath": "mdi:weather-windy",
+          "fire": "mdi:fire",
+          "fun_purification": "mdi:cat"
+        }
+      },
+      "light_brightness": {
+        "default": "mdi:brightness-6"
+      },
+      "timer": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "sensor": {
+      "quick_dry_progress": {
+        "default": "mdi:progress-clock"
+      },
+      "runtime": {
+        "default": "mdi:clock-outline"
+      },
+      "free_memory": {
+        "default": "mdi:memory"
+      },
+      "timer_remaining": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "switch": {
+      "allergy_sleep": {
+        "default": "mdi:sleep"
+      },
+      "auto_quick_dry": {
+        "default": "mdi:hair-dryer-outline"
+      },
+      "beep": {
+        "default": "mdi:volume-high",
+        "state": {
+          "off": "mdi:volume-off"
+        }
+      },
+      "button_lights": {
+        "default": "mdi:lightbulb"
+      },
+      "child_lock": {
+        "default": "mdi:lock",
+        "state": {
+          "off": "mdi:lock-open-variant"
+        }
+      },
+      "pet_lock": {
+        "default": "mdi:lock",
+        "state": {
+          "off": "mdi:lock-open-variant"
+        }
+      },
+      "continue_humidification": {
+        "default": "mdi:water-plus"
+      },
+      "display": {
+        "default": "mdi:monitor",
+        "state": {
+          "off": "mdi:monitor-off"
+        }
+      },
+      "quick_dry": {
+        "default": "mdi:hair-dryer"
+      },
+      "standby_sensors": {
+        "default": "mdi:eye",
+        "state": {
+          "off": "mdi:eye-off"
+        }
+      },
+      "standby_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "temperature_color": {
+        "default": "mdi:palette"
+      },
+      "timer": {
+        "default": "mdi:timer-outline",
+        "state": {
+          "off": "mdi:timer-off-outline"
+        }
+      }
+    }
+  }
+}

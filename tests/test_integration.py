@@ -560,6 +560,106 @@ async def test_models_added_in_0_6(hass, setup, modelid, presets, step, entities
     assert coordinator.connection.sent == expected
 
 
+SETTINGS = {
+    "D03134": "standby_sensors",
+    "D03133": "standby_temperature",
+    "D03112": "display",
+    "D0313C": "continue_humidification",
+    "D03115": "allergy_sleep",
+    "D03138": "auto_quick_dry",
+}
+
+
+async def test_reported_settings(hass, setup):
+    """The app shows these settings on any model that reports the code."""
+    entry, coordinator = await setup("HU5710/03", {code: 0 for code in SETTINGS})
+    registry = er.async_get(hass)
+    for code, key in SETTINGS.items():
+        entity_id = registry.async_get_entity_id("switch", DOMAIN, f"dev1_{key}")
+        on, off = (0, 1) if code == "D03112" else (1, 0)  # the display code is inverted
+        assert hass.states.get(entity_id).state == ("on" if on == 0 else "off")
+        coordinator.connection.sent.clear()
+        for service in ("turn_on", "turn_off"):
+            await hass.services.async_call(
+                "switch", service, {"entity_id": entity_id}, blocking=True
+            )
+        assert coordinator.connection.sent == [{code: on}, {code: off}]
+
+
+async def test_settings_are_not_created_unless_reported_or_twice(hass, setup, caplog):
+    entry, _ = await setup("CX7550/01", {"D03133": 1})
+    ids = unique_ids(hass, entry)
+    assert "switch.standby_temperature" in ids  # from the CX7550 profile
+    assert not {f"switch.{key}" for key in SETTINGS.values()} - {"switch.standby_temperature"} & ids
+    assert "does not generate unique IDs" not in caplog.text
+
+
+async def test_auto_priority(hass, setup):
+    _, coordinator = await setup("AC3420/10", {"D0313E": 1})
+    entity_id = "select.dev_auto_mode_priority"
+    assert hass.states.get(entity_id).state == "air_quality"
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": entity_id, "option": "humidity"}, blocking=True
+    )
+    assert coordinator.connection.sent == [{"D0313E": 2}]
+
+
+@pytest.mark.parametrize(
+    ("power", "error", "sent"),
+    [
+        (1, 0xC100, [{"D03139": 1}]),
+        (0, 0xC100, []),  # off
+        (1, 0, []),  # water in the tank
+        (1, 0xC500, []),  # no tank
+    ],
+)
+async def test_quick_dry(hass, setup, power, error, sent):
+    _, coordinator = await setup(
+        "HU5710/03", {"D03102": power, "D03139": 0, "D0313A": 0, "D03240": error}
+    )
+    assert hass.states.get("sensor.dev_quickdry_progress").state == "0"
+    call = hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.dev_quickdry"}, blocking=True
+    )
+    if sent:
+        await call
+    else:
+        with pytest.raises(ServiceValidationError):
+            await call
+    assert coordinator.connection.sent == sent
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.dev_quickdry"}, blocking=True
+    )
+    assert coordinator.connection.sent == [*sent, {"D03139": 0}]
+
+
+@pytest.mark.parametrize(
+    ("modelid", "reported", "sent"),
+    [
+        ("AC3420/10", {}, [{"D03128": 60}]),
+        ("AC3420/10", {"D0310A": 2}, [{"D03128": 60}]),
+        ("AC3737/10", {"D0310A": 4}, [{"D03128": 60}]),
+        ("AC3737/10", {"D0310A": 2}, []),  # no tank
+        ("AC3420/10", {"D03102": 0}, []),
+    ],
+)
+async def test_target_humidity_of_purifiers(hass, setup, modelid, reported, sent):
+    _, coordinator = await setup(modelid, {"D03128": 50, **reported})
+    state = hass.states.get("number.dev_target_humidity")
+    assert state.state == "50"
+    assert [state.attributes[key] for key in ("min", "max", "step")] == [40, 70, 10]
+    call = hass.services.async_call(
+        "number", "set_value", {"entity_id": "number.dev_target_humidity", "value": 60},
+        blocking=True,
+    )
+    if sent:
+        await call
+    else:
+        with pytest.raises(ServiceValidationError):
+            await call
+    assert coordinator.connection.sent == sent
+
+
 async def test_classic_purifier_and_shared_filter_log(hass, setup):
     from homeassistant.helpers.storage import Store
 

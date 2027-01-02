@@ -7,6 +7,7 @@ D-code models, depending on the profile (see models.py):
   * display_indicator   D0312A  CX7550: fan speed in manual mode / always temperature
   * lamp                D03135  off / air quality or humidity / ambient, where the scenes
                                 (D03137) replace "ambient" if the device reports them
+  * auto_priority       D0313E  what the auto mode follows, if the device reports it
 """
 from __future__ import annotations
 
@@ -15,11 +16,11 @@ from functools import partial
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    D_AUTO_PRIORITY,
     D_DISPLAY,
     D_INDICATOR,
     D_LAMP,
@@ -53,6 +54,12 @@ async def async_setup_entry(
         if profile.indicator_options:
             entities.append(PhilipsAirplusDisplayIndicator(coordinator, profile.indicator_options))
         async_add_entities(entities)
+        async_add_when_reported(
+            entry,
+            coordinator,
+            async_add_entities,
+            {D_AUTO_PRIORITY: partial(PhilipsAirplusAutoPriority, coordinator)},
+        )
         if profile.lamp_modes:
             async_add_when_reported(
                 entry,
@@ -140,6 +147,27 @@ class PhilipsAirplusDisplayIndicator(AirplusEntity, SelectEntity):
         await self.coordinator.async_set_desired({D_INDICATOR: self._codes[option]})
 
 
+class PhilipsAirplusAutoPriority(AirplusEntity, SelectEntity):
+    """Whether the auto mode follows the air quality or the humidity (D0313E)."""
+
+    _attr_translation_key = "auto_priority"
+    _attr_entity_category = EntityCategory.CONFIG
+    _codes = {"air_quality": 1, "humidity": 2}
+    _attr_options = list(_codes)
+
+    def __init__(self, coordinator: PhilipsAirplusCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.device_id}_auto_priority"
+
+    @property
+    def current_option(self) -> str | None:
+        code = self._int(D_AUTO_PRIORITY)
+        return next((name for name, value in self._codes.items() if value == code), None)
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_set_desired({D_AUTO_PRIORITY: self._codes[option]})
+
+
 class PhilipsAirplusLamp(AirplusEntity, SelectEntity):
     """Lamp mode (D03135) and ambient scene (D03137) in one select, as in the app.
 
@@ -179,9 +207,5 @@ class PhilipsAirplusLamp(AirplusEntity, SelectEntity):
         )
 
     async def async_select_option(self, option: str) -> None:
-        # The app locks the lamp while the device is off.
-        if self.coordinator.power is False:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="lamp_while_off"
-            )
+        self._require_on()
         await self.coordinator.async_set_desired(self._commands[option])

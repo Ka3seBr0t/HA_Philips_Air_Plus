@@ -43,6 +43,10 @@ D_TEMP_COLOR = "D03104"   # CX7550 show temperature colour: 100=on / 0=off
 D_STANDBY_TEMP = "D03133" # CX7550 show temperature in standby: 1=on / 0=off
 D_LAMP = "D03135"         # lamp mode (AC/HU), values per model in models.py
 D_LAMP_SCENE = "D03137"   # ambient scene of the lamp: 1=warm, 2=dawn, 3=calm, 4=breath
+D_FUNCTION = "D0310A"     # AC with humidifier: 2=purify only, 4 or 16=also humidify
+D_QUICK_DRY = "D03139"    # HU: dry the wick now 1/0
+D_QUICK_DRY_PROGRESS = "D0313A"  # %
+D_AUTO_PRIORITY = "D0313E"  # auto mode follows 1=air quality, 2=humidity
 D_ERROR = "D03240"        # error bits, e.g. water tank missing / empty
 D_HUMIDITY_TARGET = "D03128"  # target humidity in % (humidifiers)
 

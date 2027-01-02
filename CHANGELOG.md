@@ -13,6 +13,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   AC3421 and AC3737 (D03240). Not yet tested on a device. (#8)
 - Speeds and presets for the AC0850 (newer firmware), AC0950, AC0951, AC3737 and AMF765.
   Not yet tested on a device.
+- Settings of the Philips app that were missing, each only if the device reports it:
+  sensors in standby, temperature in standby, display, continue humidifying above 70 %,
+  allergy sleep mode and auto mode priority. Not yet tested on a device.
+- Humidifiers: **QuickDry** and **automatic QuickDry** switches and the progress in %, if
+  the device reports them. QuickDry needs an empty tank, as in the app. Not yet tested.
+- AC3420, AC3421 and AC3737: **target humidity** (40 to 70 %). Not yet tested on a device.
+- Icons for all controls.
 - HU5600, HU1509 and HU1510: child lock, if the device reports the quick-dry setting.
 
 ### Changed

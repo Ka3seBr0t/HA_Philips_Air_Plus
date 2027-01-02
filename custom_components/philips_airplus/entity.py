@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import callback
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -38,6 +39,11 @@ class AirplusEntity(CoordinatorEntity):
     @property
     def available(self) -> bool:
         return self.coordinator.device_available
+
+    def _require_on(self) -> None:
+        """The app locks most controls while the device is off."""
+        if self.coordinator.power is False:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="device_off")
 
     def _int(self, code: str) -> int | None:
         try:

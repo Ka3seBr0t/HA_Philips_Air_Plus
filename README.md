@@ -140,6 +140,12 @@ and breath. Devices that do not report a scene have ambient instead. The AC3360
 also has fire and fun purification. As in the app, the lamp can only be changed
 while the device is on. **Not verified yet.**
 
+**Settings:** standby sensors, standby temperature, display, continue humidifying above
+70 %, allergy sleep mode, auto mode priority and automatic QuickDry appear if the device
+reports them. Humidifiers that report QuickDry also get a switch and the progress; it
+only starts with an empty tank. The AC3420, AC3421 and AC3737 get a **target humidity**
+(40 to 70 %). **Not verified yet.**
+
 **Water tank:** the HU models, AC3420, AC3421 and AC3737 get two sensors, **water tank
 missing** and **water tank empty**, if the device reports its error code. **Not verified
 yet.**

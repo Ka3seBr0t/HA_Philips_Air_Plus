@@ -114,6 +114,12 @@
       }
     },
     "switch": {
+      "standby_sensors": { "name": "Sensoren im Standby aktiv" },
+      "display": { "name": "Display" },
+      "continue_humidification": { "name": "Über 70 % weiter befeuchten" },
+      "allergy_sleep": { "name": "Allergie-Schlafmodus" },
+      "auto_quick_dry": { "name": "Automatisches QuickDry" },
+      "quick_dry": { "name": "QuickDry" },
       "beep": { "name": "Piepton" },
       "timer": { "name": "Timer" },
       "child_lock": { "name": "Kindersicherung" },
@@ -123,6 +129,7 @@
       "standby_temperature": { "name": "Temperatur im Standby anzeigen" }
     },
     "sensor": {
+      "quick_dry_progress": { "name": "QuickDry-Fortschritt" },
       "timer_remaining": { "name": "Timer-Restzeit" },
       "rssi": { "name": "Signalstärke" },
       "runtime": { "name": "Laufzeit" },
@@ -145,9 +152,17 @@
       "wick_filter_left": { "name": "Befeuchterfilter Restzeit" }
     },
     "number": {
+      "target_humidity": { "name": "Ziel-Luftfeuchtigkeit" },
       "timer_hours": { "name": "Timer-Dauer" }
     },
     "select": {
+      "auto_priority": {
+        "name": "Vorrang im Automatikmodus",
+        "state": {
+          "air_quality": "Luftqualität",
+          "humidity": "Luftfeuchtigkeit"
+        }
+      },
       "auto_program": {
         "name": "Automatik-Programm",
         "state": {
@@ -238,6 +253,8 @@
     }
   },
   "exceptions": {
-    "lamp_while_off": { "message": "Die Lampe lässt sich nur ändern, wenn das Gerät eingeschaltet ist." }
+    "device_off": { "message": "Das lässt sich nur ändern, wenn das Gerät eingeschaltet ist." },
+    "quick_dry_needs_empty_tank": { "message": "QuickDry braucht einen eingesetzten, leeren Wassertank." },
+    "humidity_needs_tank": { "message": "Die Ziel-Luftfeuchtigkeit lässt sich nur mit eingesetztem Wassertank einstellen." }
   }
 }

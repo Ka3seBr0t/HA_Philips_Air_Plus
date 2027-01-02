@@ -67,6 +67,9 @@ class ModelProfile:
     humidity: tuple[int, int] = (30, 5)
     # Same, for devices that do not report the quick-dry codes. None = no difference.
     humidity_without_quick_dry: tuple[int, int] | None = None
+    target_humidity: bool = False  # purifier with a humidifier: 40 to 70 % in steps of 10
+    # D0310A value the target humidity needs; the app locks it otherwise. None = always.
+    target_humidity_function: int | None = None
 
     def preset_for_mode(self, mode: int | None) -> str | None:
         """Name of an unsigned D0310C value; the table may hold signed bytes."""
@@ -106,6 +109,17 @@ class ModelProfile:
 # device with a lamp that reports the code.
 LAMP_SCENES = {"warm": 1, "dawn": 2, "calm": 3, "breath": 4}
 _PURIFIER_LAMP = {"off": 0, "air_quality": 1, "ambient": 2}
+
+# Settings of the app (translation key, D-code, on, off) that it shows on every model,
+# but only if the device reports the code.
+REPORTED_SETTINGS = (
+    ("standby_sensors", "D03134", 1, 0),
+    ("standby_temperature", "D03133", 1, 0),
+    ("display", "D03112", 0, 1),  # inverted
+    ("continue_humidification", "D0313C", 1, 0),
+    ("allergy_sleep", "D03115", 1, 0),
+    ("auto_quick_dry", "D03138", 1, 0),
+)
 
 BASIC = ModelProfile(translation_key="basic", presets={}, speed_count=0)
 
@@ -170,8 +184,8 @@ AC3210 = ModelProfile(
     lamp_modes=_PURIFIER_LAMP,
 )
 
-# AC3210 with a humidifier. The target humidity is not supported yet.
-AC3420 = replace(AC3210, water_tank=True, tank_missing_exact=True)
+# AC3210 with a humidifier.
+AC3420 = replace(AC3210, water_tank=True, tank_missing_exact=True, target_humidity=True)
 
 # Small models: modes only, no numbered speeds and no lamp.
 AC0950 = replace(AC3210, mode_percentages=None, speed_count=0, lamp_modes={})
@@ -185,7 +199,7 @@ AC0850 = ModelProfile(
     timer=False,
 )
 
-# Purifier with humidifier. The target humidity is not supported yet.
+# Purifier with humidifier.
 AC3737 = replace(
     AC0850,
     mode_percentages={1: 50, 2: 100},
@@ -193,6 +207,8 @@ AC3737 = replace(
     lock_key="child_lock",
     display_options={"off": 0, "low": 50, "bright": 100},
     water_tank=True,
+    target_humidity=True,
+    target_humidity_function=4,  # it reports 2 while the tank is missing
 )
 
 # Purifier and fan. The other AMF models can heat, so they stay on BASIC.
